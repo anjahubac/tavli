@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.13.7
@@ -50,7 +50,7 @@ dependencies:
   drift: ^2.35.4
   drift_flutter: ^0.3.1
   # Samo `package:sqlite3/common.dart` (SqliteException bez dart:ffi, radi i na webu).
-  sqlite3: ^3.9.1
+  sqlite3: ^3.9.2
   # Samo za web (spec 036): IndexedDB za slike recepata; već u lock-u (Flutter ga koristi).
   web: ^1.1.1
   path_provider: ^2.1.6
@@ -91,7 +91,9 @@ msix_config:
   publisher_display_name: Anja Hubac
   identity_name: AnjaHubac.TavliPlanerobroka
   publisher: CN=ACDAD467-7D67-47D3-9DA2-53263E3425B1
-  msix_version: 1.0.0.0
+  msix_version: 1.0.1.0
+  # Tavli ikonica za pločice i Store; bez nje msix ubacuje Flutter ikonice.
+  logo_path: windows/runner/resources/msix_logo.png
   protocol_activation: tavli
   capabilities: internetClient,microphone
   languages: sr-latn
