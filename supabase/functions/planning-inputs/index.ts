@@ -4,6 +4,8 @@ import {
   planningInputs,
   tasteFoodIds,
 } from "./planning.ts";
+import type { FoodRow, RecipeRow } from "./plan_eligibility.ts";
+import { withCors } from "../_shared/cors.ts";
 
 const env = (name: string) => Deno.env.get(name);
 const url = env("SUPABASE_URL");
@@ -34,6 +36,18 @@ async function read(path: string, args?: unknown): Promise<unknown> {
   return await result.json();
 }
 
+/** Čita u delovima, da adresa zahteva ostane kratka. */
+async function inChunks<T>(
+  ids: string[],
+  readChunk: (chunk: string[]) => Promise<T[]>,
+): Promise<T[]> {
+  const result: T[] = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    result.push(...await readChunk(ids.slice(i, i + 100)));
+  }
+  return result;
+}
+
 const rows = (value: unknown) =>
   Array.isArray(value)
     ? value.filter((r): r is Record<string, unknown> =>
@@ -41,7 +55,7 @@ const rows = (value: unknown) =>
     )
     : [];
 
-Deno.serve(planningInputs({
+Deno.serve(withCors(planningInputs({
   async authenticate(token) {
     const result = await platform("/auth/v1/user", token);
     if (result.status === 401 || result.status === 403) {
@@ -104,5 +118,36 @@ Deno.serve(planningInputs({
       visible_food_ids: visibleFoodIds,
     });
   },
-  allow: minuteLimiter(30),
-}));
+  allergenUnion({ actor, household, participants }) {
+    return read("/rest/v1/rpc/planning_allergen_codes", {
+      actor_id: actor,
+      target_household: household,
+      participant_ids: participants,
+    });
+  },
+  recipes(household, ids) {
+    // Id-jeve je već proverio parseRequest (slova, cifre, - i _).
+    return inChunks(ids, async (chunk) =>
+      rows(
+        await read(
+          `/rest/v1/recipes?select=id,ingredients&household_id=eq.${household}` +
+            `&id=in.(${chunk.map((id) => `"${id}"`).join(",")})`,
+        ),
+      ).filter((r): r is RecipeRow & Record<string, unknown> =>
+        typeof r.id === "string"
+      ));
+  },
+  foods(ids) {
+    return inChunks(ids.filter(isUuid), async (chunk) =>
+      rows(
+        await read(
+          "/rest/v1/foods?select=id,household_id,withdrawn_at," +
+            `allergen_codes,allergen_reviewed_at&id=in.(${chunk.join(",")})`,
+        ),
+      ).filter((r): r is FoodRow & Record<string, unknown> =>
+        typeof r.id === "string"
+      ));
+  },
+  // Plan čita ukuse i bezbednost pre svakog rasporeda i na kraju.
+  allow: minuteLimiter(60),
+})));

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase/supabase.dart';
 
@@ -30,6 +31,7 @@ import 'data/planning_tastes_remote.dart';
 import 'data/recipe_image_jobs.dart';
 import 'data/shopping_repository.dart';
 import 'data/taste_profile_repository.dart';
+import 'domain/plan_safety.dart';
 import 'domain/planning_tastes.dart';
 import 'features/planning/planning_providers.dart';
 import 'features/recipes/recipe_image_queue.dart';
@@ -82,7 +84,9 @@ final authGatewayProvider = Provider<AuthGateway>((ref) {
 /// Linkovi kojima je aplikacija otvorena (tavli://auth-callback iz mejla
 /// za potvrdu), uključujući onaj kojim je pokrenuta; menja se u testovima.
 final appLinksProvider = Provider<Stream<Uri>>(
-  (ref) => AppLinks().uriLinkStream,
+  (ref) => kIsWeb
+      ? Stream<Uri>.fromIterable([?webAuthCallbackFrom(Uri.base)])
+      : AppLinks().uriLinkStream,
 );
 
 /// Vreme za prijavu (kada je poslat kod); menja se u testovima.
@@ -242,7 +246,9 @@ final syncPhaseProvider = StreamProvider<SyncPhase?>((ref) {
   return engine == null ? Stream.value(null) : engine.watchPhase();
 });
 
-final keyStoreProvider = Provider<KeyStore>((ref) => SecureKeyStore());
+final keyStoreProvider = Provider<KeyStore>(
+  (ref) => kIsWeb ? const NoOwnKeyStore() : SecureKeyStore(),
+);
 
 final keySourceProvider = Provider<KeySource>(
   (ref) => OwnKeySource(ref.watch(keyStoreProvider)),
@@ -340,10 +346,22 @@ final planningTastesProvider = Provider<PlanningTastesSource?>((ref) {
   );
 });
 
+/// Provera bezbednosti recepata za plan (TRELLO-43); bez Supabase klijenta
+/// nema domaćinstva ni provere.
+final planSafetyProvider = Provider<PlanSafetySource?>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null) return null;
+  return RemotePlanSafety.supabase(
+    client,
+    householdId: () => ref.read(accountScopeProvider)?.householdId,
+  );
+});
+
 final mealPlanAIProvider = Provider<MealPlanAI>(
   (ref) => MealPlanAI(
     ref.watch(aiRouterProvider),
     tastes: ref.watch(planningTastesProvider),
+    safety: ref.watch(planSafetyProvider),
   ),
 );
 
