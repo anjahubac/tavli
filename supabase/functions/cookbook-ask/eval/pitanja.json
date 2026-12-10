@@ -1,0 +1,155 @@
+{
+  "napomena": "20 pitanja sa odgovorom u probnim knjigama (knjiga i strana) i 5 pitanja bez odgovora. facts: bar jedan od ovih delova teksta treba da bude u odgovoru (poređenje malim slovima).",
+  "answerable": [
+    {
+      "id": "q01",
+      "question": "Koliko dugo se kuva sarma?",
+      "book": "Domaća kuhinja (probno izdanje)",
+      "page": 12,
+      "facts": ["tri sata", "3 sata"]
+    },
+    {
+      "id": "q02",
+      "question": "Koji pasulj se koristi za prebranac?",
+      "book": "Domaća kuhinja (probno izdanje)",
+      "page": 13,
+      "facts": ["tetovac"]
+    },
+    {
+      "id": "q03",
+      "question": "Na kojoj temperaturi se peče gibanica?",
+      "book": "Domaća kuhinja (probno izdanje)",
+      "page": 18,
+      "facts": ["180"]
+    },
+    {
+      "id": "q04",
+      "question": "Koliko kukuruznog brašna ide u proju?",
+      "book": "Domaća kuhinja (probno izdanje)",
+      "page": 19,
+      "facts": ["300"]
+    },
+    {
+      "id": "q05",
+      "question": "Kada treba posoliti pileću supu?",
+      "book": "Domaća kuhinja (probno izdanje)",
+      "page": 25,
+      "facts": ["kraj"]
+    },
+    {
+      "id": "q06",
+      "question": "U čemu da mariniram piletinu pre pohovanja?",
+      "book": "Domaća kuhinja (probno izdanje)",
+      "page": 26,
+      "facts": ["mlek"]
+    },
+    {
+      "id": "q07",
+      "question": "Koliko debelo treba seći krompir za musaku?",
+      "book": "Domaća kuhinja (probno izdanje)",
+      "page": 33,
+      "facts": ["5 mm", "5mm", "pet milimetara"]
+    },
+    {
+      "id": "q08",
+      "question": "Kako da skuvam pasulj za post?",
+      "book": "Domaća kuhinja (probno izdanje)",
+      "page": 34,
+      "facts": ["zapršk", "bez mesa"]
+    },
+    {
+      "id": "q09",
+      "question": "Šta da dodam u testo za palačinke da budu mekše?",
+      "book": "Domaća kuhinja (probno izdanje)",
+      "page": 41,
+      "facts": ["mineraln"]
+    },
+    {
+      "id": "q10",
+      "question": "Koliko dugo može da stoji zamrznuta supa?",
+      "book": "Domaća kuhinja (probno izdanje)",
+      "page": 47,
+      "facts": ["3 mesec", "tri mesec"]
+    },
+    {
+      "id": "q11",
+      "question": "Koliko mililitara ima jedna supena kašika?",
+      "book": "Domaća kuhinja (probno izdanje)",
+      "page": 48,
+      "facts": ["15"]
+    },
+    {
+      "id": "q12",
+      "question": "Koliko paprika treba za ajvar?",
+      "book": "Zimnica i testa (probna knjiga)",
+      "page": 7,
+      "facts": ["5 kg", "pet kilogram"]
+    },
+    {
+      "id": "q13",
+      "question": "Koliko sirćeta ide u rasol za kisele krastavčiće?",
+      "book": "Zimnica i testa (probna knjiga)",
+      "page": 15,
+      "facts": ["100 ml"]
+    },
+    {
+      "id": "q14",
+      "question": "Koliko soli treba za kiseli kupus u buretu?",
+      "book": "Zimnica i testa (probna knjiga)",
+      "page": 16,
+      "facts": ["1 kg", "jedan kilogram", "kilogram"]
+    },
+    {
+      "id": "q15",
+      "question": "Kako da znam da je džem od šljiva gotov?",
+      "book": "Zimnica i testa (probna knjiga)",
+      "page": 22,
+      "facts": ["tanjir"]
+    },
+    {
+      "id": "q16",
+      "question": "Kada se dodaje limunov sok u slatko od višanja?",
+      "book": "Zimnica i testa (probna knjiga)",
+      "page": 23,
+      "facts": ["kraj", "sklon"]
+    },
+    {
+      "id": "q17",
+      "question": "Koliko svežeg kvasca ide u hleb od pola kile brašna?",
+      "book": "Zimnica i testa (probna knjiga)",
+      "page": 30,
+      "facts": ["20 g", "20g"]
+    },
+    {
+      "id": "q18",
+      "question": "Koliko suvog kvasca menja 20 grama svežeg?",
+      "book": "Zimnica i testa (probna knjiga)",
+      "page": 44,
+      "facts": ["7 g", "7g", "kesic"]
+    },
+    {
+      "id": "q19",
+      "question": "Koliko dugo testo za picu odmara u frižideru?",
+      "book": "Zimnica i testa (probna knjiga)",
+      "page": 45,
+      "facts": ["24"]
+    },
+    {
+      "id": "q20",
+      "question": "Čime se premazuju kore za posnu pitu sa jabukama?",
+      "book": "Zimnica i testa (probna knjiga)",
+      "page": 37,
+      "facts": ["ulj"]
+    }
+  ],
+  "unanswerable": [
+    { "id": "n01", "question": "Kako se pravi suši sa lososom?" },
+    { "id": "n02", "question": "Koliko dugo se peče ćurka od pet kilograma?" },
+    { "id": "n03", "question": "Kako da napravim kombuhu kod kuće?" },
+    {
+      "id": "n04",
+      "question": "Na kojoj temperaturi se sprema jagnjetina sous-vide?"
+    },
+    { "id": "n05", "question": "Koliko kalorija ima jedno parče gibanice?" }
+  ]
+}
