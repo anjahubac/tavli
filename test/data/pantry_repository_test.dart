@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tavli/account/auth_controller.dart';
@@ -307,6 +307,51 @@ void main() {
       [for (final r in await db.select(db.pantryItems).get()) r.id],
       ['a'],
     );
+  });
+
+  test('preimenovanje čuva redove, količine i poreklo kupovine', () async {
+    await put('a', 'Džem', quantity: 0.125, unit: 'kg');
+    await put('b', 'Džem od kajsije', quantity: 1, unit: 'kg');
+    final purchase = await shop.addManual(
+      await shop.recipeList(),
+      'Džem',
+      quantity: 0.5,
+      unit: 'kg',
+    );
+    await shop.setBought([purchase], bought: true);
+    await pantry.receivePurchases([purchase]);
+    final before = await db.select(db.pantryItems).get();
+    final entry = (await pantry.watchEntries().first).first;
+    expect(entry.ids, hasLength(2));
+
+    await pantry.editEntry(
+      entry,
+      name: ' Džem od šljiva ',
+      updateQuantity: false,
+    );
+
+    expect(
+      await db.select(db.pantryItems).get(),
+      unorderedEquals([
+        for (final row in before)
+          if (entry.ids.contains(row.id))
+            row.copyWith(name: 'Džem od šljiva')
+          else
+            row,
+      ]),
+    );
+    final entries = await pantry.watchEntries().first;
+    expect(
+      [for (final e in entries) (e.name, e.quantity)],
+      [('Džem od kajsije', 1), ('Džem od šljiva', 0.625)],
+    );
+    expect(await pantry.watchReceivedItemIds().first, {purchase});
+    final outbox =
+        await (db.select(db.syncOutbox)..where(
+              (t) => t.entity.equals('pantry_item') & t.op.equals('upsert'),
+            ))
+            .get();
+    expect(outbox.map((r) => r.recordId).toSet(), entry.ids.toSet());
   });
 
   test('šta imam: količina i id iz kataloga po nazivu ili aliasu', () async {

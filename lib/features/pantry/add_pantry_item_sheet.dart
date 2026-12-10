@@ -249,30 +249,38 @@ class _AddPantryItemSheetState extends ConsumerState<AddPantryItemSheet> {
           note:
               'Bez količine u ostavi stoji samo naziv. Ako namirnica već '
               'postoji, količina se dodaje na postojeću.',
-          onSave: (q, u) => unawaited(_save(q, u)),
+          onSave: (value) => unawaited(_save(value.quantity, value.unit)),
         ),
       ],
     );
   }
 }
 
-/// Izmena količine namirnice u ostavi (dodir na red): upisana količina je
-/// novo stanje. Prazno polje znači da količina nije poznata.
-Future<void> showEditPantryAmountSheet(
+/// Izmena naziva i količine namirnice u ostavi (dodir na red).
+Future<void> showEditPantryItemSheet(
   BuildContext context,
   WidgetRef ref,
   PantryEntry entry,
 ) => showTavliSheet<void>(
   context,
-  title: entry.name,
+  title: 'Izmeni namirnicu',
   builder: (sheetContext) => PantryAmountForm(
+    initialName: entry.name,
     initialQuantity: entry.quantity,
     initialUnit: entry.unit ?? 'kom',
     saveLabel: 'Sačuvaj',
     note: 'Upisana količina je novo stanje u ostavi.',
-    onSave: (q, u) {
+    onSave: (value) {
       unawaited(
-        ref.read(pantryRepositoryProvider).setEntryQuantity(entry, q, unit: u),
+        ref
+            .read(pantryRepositoryProvider)
+            .editEntry(
+              entry,
+              name: value.name!,
+              updateQuantity: value.amountChanged || value.name == entry.name,
+              quantity: value.quantity,
+              unit: value.unit,
+            ),
       );
       Navigator.of(sheetContext).pop();
     },

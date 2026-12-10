@@ -133,8 +133,7 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
             total: entries.length,
             query: _query.trim(),
             onRemove: _remove,
-            onEdit: (e) =>
-                unawaited(showEditPantryAmountSheet(context, ref, e)),
+            onEdit: (e) => unawaited(showEditPantryItemSheet(context, ref, e)),
           ),
           _ => const TavliLoading(),
         };

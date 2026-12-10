@@ -7,24 +7,32 @@ import '../../domain/recipe_format.dart';
 /// Jedinice za izbor kod količine u ostavi.
 const pantryUnits = ['kom', 'g', 'kg', 'ml', 'l'];
 
+typedef PantryFormValue = ({
+  String? name,
+  double? quantity,
+  String? unit,
+  bool amountChanged,
+});
+
 /// Količina (nije obavezna) sa minus/plus i jedinicom, i dugme za čuvanje.
 /// Zajedničko za „Dodaj namirnicu“, izmenu količine i pregled slike.
-/// [onSave] dobija količinu (`null` kad je polje prazno ili 0) i jedinicu
-/// (`null` bez količine).
+/// Kada postoji [initialName], naziv se takođe može izmeniti.
 class PantryAmountForm extends StatefulWidget {
   const PantryAmountForm({
     super.key,
     required this.saveLabel,
     required this.onSave,
+    this.initialName,
     this.initialQuantity,
     this.initialUnit = 'kom',
     this.note,
   });
 
+  final String? initialName;
   final double? initialQuantity;
   final String initialUnit;
   final String saveLabel;
-  final void Function(double? quantity, String? unit) onSave;
+  final ValueChanged<PantryFormValue> onSave;
 
   /// Napomena ispod izbora jedinice.
   final String? note;
@@ -34,11 +42,11 @@ class PantryAmountForm extends StatefulWidget {
 }
 
 class _PantryAmountFormState extends State<PantryAmountForm> {
-  late final _quantity = TextEditingController(
-    text: widget.initialQuantity == null
-        ? ''
-        : formatQuantity(widget.initialQuantity!),
-  );
+  late final _initialAmount = widget.initialQuantity == null
+      ? ''
+      : formatQuantity(widget.initialQuantity!);
+  late final _quantity = TextEditingController(text: _initialAmount);
+  late String? _name = widget.initialName;
   late String _unit = widget.initialUnit;
 
   @override
@@ -47,24 +55,44 @@ class _PantryAmountFormState extends State<PantryAmountForm> {
     super.dispose();
   }
 
-  double? get _value {
-    final v = double.tryParse(_quantity.text.trim().replaceAll(',', '.'));
+  static double? _parseAmount(String text) {
+    final v = double.tryParse(text.trim().replaceAll(',', '.'));
     return v != null && v.isFinite && v > 0 ? v : null;
   }
 
   void _step(double by) {
-    final next = ((_value ?? 0) + by).clamp(0, 1e6).toDouble();
+    final next = ((_parseAmount(_quantity.text) ?? 0) + by)
+        .clamp(0, 1e6)
+        .toDouble();
     setState(() => _quantity.text = next <= 0 ? '' : formatQuantity(next));
+  }
+
+  void _save() {
+    final quantity = _parseAmount(_quantity.text);
+    widget.onSave((
+      name: _name?.trim(),
+      quantity: quantity,
+      unit: quantity == null ? null : _unit,
+      amountChanged:
+          quantity != _parseAmount(_initialAmount) ||
+          (quantity != null && _unit != widget.initialUnit),
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
+    final form = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: TavliSpacing.medium,
       children: [
+        if (widget.initialName case final name?)
+          TavliTextField(
+            label: 'Naziv',
+            initialValue: name,
+            onChanged: (value) => setState(() => _name = value),
+          ),
         Text('Količina (nije obavezna)', style: theme.textTheme.titleSmall),
         Row(
           spacing: TavliSpacing.small,
@@ -112,12 +140,12 @@ class _PantryAmountFormState extends State<PantryAmountForm> {
           ),
         TavliButton.primary(
           label: widget.saveLabel,
-          onPressed: () {
-            final q = _value;
-            widget.onSave(q, q == null ? null : _unit);
-          },
+          onPressed: _name?.trim().isEmpty == true ? null : _save,
         ),
       ],
     );
+    return widget.initialName == null
+        ? form
+        : SingleChildScrollView(child: form);
   }
 }

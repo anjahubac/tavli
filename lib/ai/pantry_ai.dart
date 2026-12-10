@@ -51,7 +51,7 @@ final _photoSchema =
 {
   "items": [                 // foods and drinks visible, 1–$maxPhotoItems
     {
-      "name": string,            // basic name, e.g. "mleko", without brand or size
+      "name": string,            // food name including any visibly identified variety
       "quantity": number | null, // a number > 0 only for clearly countable pieces; else null
       "unit": string | null,     // e.g. $aiUnitList
       "category": one of $_categories
@@ -73,14 +73,19 @@ $_photoSchema''';
 const _photoPrompt = '''
 List the food and drink you can see in this photo (one food, a shelf, an open
 fridge or a pantry cupboard), in the photo JSON schema.
-- Use the plain food name, without brand or package size ("jogurt", "jaje",
-  "paradajz").
+- Use a food name without the brand or package size. Keep a visible variety,
+  flavor, or defining ingredient when it distinguishes the food. Use readable
+  label text or clear visual evidence: "džem od kajsije", "džem od šljiva",
+  "pesto od pistaća". Read the label when it is visible, even on the contents
+  of a shelf or fridge. If the variety is unclear, use the general name
+  ("džem", "pesto"); do not guess the variety from the packaging or color.
 - Skip things that are not food or drink, empty containers and anything you
   cannot recognise with reasonable confidence.
 - Give quantity only for clearly countable whole pieces you can see (3 eggs
   -> quantity 3, unit "kom"); otherwise quantity and unit are null. Never
   guess weights or volumes.
-- The same food seen several times is one item.
+- Group repeated instances of the same food and variety. List different
+  varieties separately, even when they share the same general food name.
 If there is no recognisable food or drink, return {"error": "no_food"}.''';
 
 /// Funkcije ostave koje koriste AI preko [AIRouter]-a.

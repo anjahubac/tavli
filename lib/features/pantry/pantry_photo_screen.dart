@@ -21,7 +21,7 @@ import '../shopping/shopping_providers.dart' show pantryRepositoryProvider;
 import 'pantry_amount_form.dart';
 
 /// Namirnice u ostavu sa slike (jedna namirnica, polica ili frižider):
-/// izbor slike → smanjivanje → AI → pregled (štikliranje i izmena količine)
+/// izbor slike → smanjivanje → AI → pregled (izbor, izmena naziva i količine)
 /// → „Dodaj u ostavu“. Slika se ne čuva. Na računaru meni već bira sliku i
 /// prosleđuje je kao [initialPhoto].
 class PantryPhotoScreen extends ConsumerStatefulWidget {
@@ -150,24 +150,24 @@ class _PantryPhotoScreenState extends ConsumerState<PantryPhotoScreen> {
     final item = _items![index];
     await showTavliSheet<void>(
       context,
-      title: item.name,
+      title: 'Izmeni namirnicu',
       builder: (sheetContext) => PantryAmountForm(
+        initialName: item.name,
         initialQuantity: item.quantity,
         initialUnit: item.unit ?? 'kom',
         saveLabel: 'Sačuvaj',
-        onSave: (q, u) {
+        onSave: (value) {
+          final edited = value.amountChanged
+              ? item.copyWith(
+                  name: value.name,
+                  quantity: value.quantity,
+                  unit: value.unit,
+                  clearQuantity: value.quantity == null,
+                )
+              : item.copyWith(name: value.name);
           setState(
             () => _items = [
-              for (final (i, it) in _items!.indexed)
-                if (i == index)
-                  PhotoFoodItem(
-                    name: it.name,
-                    quantity: q,
-                    unit: u,
-                    category: it.category,
-                  )
-                else
-                  it,
+              for (final (i, it) in _items!.indexed) i == index ? edited : it,
             ],
           );
           Navigator.of(sheetContext).pop();
