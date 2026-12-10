@@ -291,6 +291,10 @@ void main() {
       await tester.drag(find.text('Jaja'), const Offset(-200, 0));
       await tester.pumpAndSettle();
       final button = find.text('Ukloni');
+      final trash = find.byWidgetPredicate(
+        (widget) => widget is TavliIcon && widget.icon == TavliIcons.delete,
+      );
+      expect(trash.hitTestable(), findsOneWidget);
       expect(
         tester.getSize(
           find.ancestor(of: button, matching: find.byType(SizedBox)).first,
@@ -299,9 +303,29 @@ void main() {
       );
       // Red je pomeren tačno za širinu dugmeta.
       expect(tester.getTopLeft(find.text('Jaja')).dx, lessThan(20 + 14 - 90));
-      await tester.tap(button);
+      await tester.tap(trash);
       await tester.pumpAndSettle();
       expect(removed, 1);
+    });
+
+    testWidgets('kanta i „Ukloni“ staju sa dvostrukim tekstom', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pump(
+        tester,
+        SizedBox(
+          width: 280,
+          child: TavliListRow(title: 'Jaja', onRemove: () {}),
+        ),
+      );
+      await tester.drag(find.text('Jaja'), const Offset(-200, 0));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Ukloni').hitTestable(), findsOneWidget);
+      final trash = find.byWidgetPredicate(
+        (widget) => widget is TavliIcon && widget.icon == TavliIcons.delete,
+      );
+      expect(trash.hitTestable(), findsOneWidget);
     });
 
     testWidgets('kratko prevlačenje se vraća', (tester) async {

@@ -61,6 +61,42 @@ void main() {
     expect(await _names(app.db), isEmpty);
   });
 
+  testTavli('slika: vrste se čuvaju odvojeno, naziv se može dopuniti', (
+    tester,
+  ) async {
+    final app = await pumpTavli(
+      tester,
+      location: '/pantry/photo',
+      ai: [
+        aiAnswer({
+          'items': [
+            {'name': 'džem od kajsije'},
+            {'name': 'džem'},
+            {'name': 'pesto od pistaća'},
+          ],
+        }),
+      ],
+    );
+    app.picker.next = fakePhoto;
+    await tapButton(tester, 'Izaberi iz galerije');
+    final prompt = app.adapter.requests.single.data.toString();
+    expect(prompt, contains('List different'));
+    expect(prompt, contains('do not guess the variety'));
+
+    await tester.tap(iconButton('Izmeni džem'));
+    await tester.pumpAndSettle();
+    await tester.enterText(textField('Naziv'), 'džem od šljiva');
+    await tapButton(tester, 'Sačuvaj');
+    expect(find.text('džem od šljiva'), findsOneWidget);
+
+    await tapButton(tester, 'Dodaj u ostavu (3)');
+    expect(await _names(app.db), [
+      'džem od kajsije',
+      'džem od šljiva',
+      'pesto od pistaća',
+    ]);
+  });
+
   testTavli('slika bez namirnica prikazuje poruku', (tester) async {
     final app = await pumpTavli(
       tester,

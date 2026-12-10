@@ -144,6 +144,14 @@ void main() {
     await gesture.moveBy(Offset(-1 - phone.width / 2, 0));
     await tester.pump();
     expect(_removeIn('Jaja').hitTestable(), findsOneWidget);
+    expect(
+      find
+          .byWidgetPredicate(
+            (widget) => widget is TavliIcon && widget.icon == TavliIcons.delete,
+          )
+          .hitTestable(),
+      findsOneWidget,
+    );
     expect(_message('Uklonjeno: Jaja'), findsNothing);
 
     await gesture.up();
@@ -368,6 +376,35 @@ void main() {
     final eggs = rows.singleWhere((r) => r.name == 'Jaja');
     expect([eggs.quantity, eggs.unit], [7, 'kom']);
     expect(find.text('Količina (nije obavezna)'), findsNothing);
+  });
+
+  testTavli('dodir na red: precizniji naziv čuva tačnu količinu', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final app = await pumpTavli(
+      tester,
+      size: const Size(320, 800),
+      location: '/pantry',
+      setup: pantry([('Džem', 0.125, 'kg')]),
+    );
+    await tester.tap(find.text('Džem'));
+    await tester.pumpAndSettle();
+    final name = textField('Naziv');
+    await tester.enterText(name, '  ');
+    await tester.pumpAndSettle();
+    final save = find.widgetWithText(TavliButton, 'Sačuvaj');
+    expect(tester.widget<TavliButton>(save).onPressed, isNull);
+
+    await tester.enterText(name, 'Džem od malina');
+    await tester.pumpAndSettle();
+    await tapButton(tester, 'Sačuvaj');
+    expect(find.text('Izmeni namirnicu'), findsNothing);
+    expect(find.text('Džem od malina'), findsOneWidget);
+    final row = await app.db.select(app.db.pantryItems).getSingle();
+    expect([row.name, row.quantity, row.unit], ['Džem od malina', 0.125, 'kg']);
+    expect(row.quantitySetAt, isNull);
   });
 
   testTavli('„Slikaj namirnice“ u dodavanju vodi na ekran slike', (

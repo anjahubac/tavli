@@ -60,9 +60,13 @@ placeholder. This revision adds the Ostava screen and the functions below.
   Adding a name already in the pantry (case-insensitive) with the same unit adds
   the quantity; with another unit it creates a separate row; without a quantity
   it keeps the existing row.
-- **FR-104**: Tapping a row opens the same quantity form; saving sets the count
-  of the whole food (a manual count supersedes earlier cooking consumption).
-  Clearing the quantity keeps the item as present without quantity.
+- **FR-104**: Tapping a row opens “Izmeni namirnicu” with an editable “Naziv”
+  and the optional quantity and unit. Store the variant as part of the food
+  name (for example “Džem od šljiva”). Renaming alone changes the name of all
+  rows represented by the entry and preserves quantity, cooking history and
+  purchase receipt identity. Changing the amount sets the count of the whole
+  food and supersedes earlier cooking consumption. Clearing it keeps the
+  item present without quantity. A blank name cannot be saved.
 - **FR-109**: Rows with the same name (case-insensitive) and unit display as one
   food with the summed available quantity; a row without quantity joins a food
   of the same name that has one. Receiving a purchase of a food already in the
@@ -98,8 +102,12 @@ placeholder. This revision adds the Ostava screen and the functions below.
   (> 0) or null, unit canonical or dropped, unknown category → "ostalo"; no
   valid item → repair request; `{"error":"no_food"}` → "Na slici nisu
   prepoznate namirnice.". Recognition is a suggestion: the person reviews the
-  list (check/uncheck, edit quantity) and confirms "Dodaj u ostavu (N)"; the
-  chosen items are added in one transaction with the merge rules of FR-103.
+  list (check/uncheck, edit name or quantity) and confirms "Dodaj u ostavu (N)".
+  Keep a distinct variety, flavor or main ingredient in the suggested name
+  when the image makes it clear (for example "džem od kajsije" or "pesto od
+  pistaća"). Keep a general name when the variant is unclear. Different
+  variants remain separate. The chosen items are added in one transaction
+  with the merge rules of FR-103.
   The photo is not stored or logged.
 
 ## User scenarios and acceptance
@@ -110,16 +118,19 @@ placeholder. This revision adds the Ostava screen and the functions below.
   (wide); "Vrati" restores it; without "Vrati" the row is deleted and an outbox
   delete is written.
 - **US4 / SC-004**: At 2× text on a 320 px phone, open a quantity edit and reach
-  the input and "Sačuvaj"; a row without quantity shows only its name.
+  the inputs and "Sačuvaj". A row without quantity shows only its name.
+  Renaming a stocked item without editing amounts preserves its available
+  quantity and leaves differently named variants as separate rows.
 - **US5 / SC-005**: With milk already in the pantry, receive a milk purchase:
   one "Mleko" row shows the sum. Remove it: it disappears, the purchase stays
   received and "Prebaci u ostavu" does not offer it again.
 - **US6 / SC-006**: "Šta imam" returns each food once with its quantity and the
   catalog id for catalog names.
 
-- **US7 / SC-007**: With a fake AI answer, a photo yields a list; unchecking
-  one item adds only the rest. Cancel, "Odbaci" and a no-food answer add
-  nothing.
+- **US7 / SC-007**: With a fake AI answer, a photo yields a list. Correct a
+  suggested name, keep distinct varieties and uncheck an item. Only the
+  checked items are saved with their reviewed names. Cancel, "Odbaci" and
+  a no-food answer add nothing.
 - **US8 / SC-008**: From an empty pantry on a phone, use "Dodaj namirnicu"
   to create the first food and see it in the list.
 - **US9 / SC-009**: On a phone, release a left swipe just over half the screen
@@ -149,7 +160,8 @@ Anja owns the AI part of this feature.
 
 ## Exact UI copy
 
-"Ostava", "Pretraži ostavu", "Dodaj namirnicu", "N namirnica/namirnice",
+"Ostava", "Pretraži ostavu", "Dodaj namirnicu", "Izmeni namirnicu", "Naziv",
+"N namirnica/namirnice",
 "Još nema unetih namirnica", "Ovde ćeš pratiti namirnice koje imaš kod kuće.",
 "Ostava nije učitana.", "Nema namirnica za „…“.", "Namirnica", "Količina",
 "Ukloni", "Ukloni iz ostave", "Uklonjeno: …", "Vrati", "Već u ostavi",
@@ -164,6 +176,8 @@ namirnice…", "Ovo je prepoznato na slici. Proveri nazive, štikliraj ono što
 želiš u ostavi i, ako hoćeš, upiši količinu.", "Odbaci", "Dodaj u ostavu (N)",
 "Dodato u ostavu: N", "Na slici nisu prepoznate namirnice.", "Pokušaj
 ponovo", "Izaberi drugu sliku", "Prepoznavanje je prekinuto.".
+
+The red “Ukloni” action pairs its label with the standard Tavli trash icon.
 
 "Vrati" replaces the earlier "Poništi" for removal, matching shopping-list
 removal.
