@@ -1,0 +1,113 @@
+{
+  "napomena": "Izmišljene probne knjige za proveru pitanja nad kuvarima. Tekst je napisan za ovu probu i nije iz stvarne knjige. Brojevi strana namerno nisu redom, da se vidi greška u strani.",
+  "books": [
+    {
+      "id": "aaaaaaaa-0000-4000-8000-000000000001",
+      "title": "Domaća kuhinja (probno izdanje)",
+      "pages": [
+        {
+          "page": 12,
+          "text": "Sarma. Za deset sarmi treba glavica kiselog kupusa, 500 g mlevenog mesa, 100 g pirinča, crni luk i aleva paprika. Luk se propirja, doda se meso i pirinač, pa se nadev uvija u listove kupusa. Na dno lonca stave se suva rebra i iseckani kupus, preko njih sarme. Naliti vodom da ih pokrije i kuvati tri sata na tihoj vatri, poklopljeno. Sarma je bolja ako se podgreje sutradan."
+        },
+        {
+          "page": 13,
+          "text": "Prebranac. Pasulj tetovac potopi se preko noći u hladnu vodu. Sutradan se kuva oko jedan sat, dok zrna ne omekšaju, ali da se ne raspadnu. U tepsiju se ređa sloj pasulja pa sloj crnog luka propirjanog na ulju sa alevom paprikom. Prebranac se peče 45 minuta na 200 °C, dok odozgo ne dobije koricu. Posno je jelo jer nema ni mesa ni masti."
+        },
+        {
+          "page": 18,
+          "text": "Gibanica. Za tepsiju srednje veličine treba 500 g kora, 400 g mladog sira, 4 jaja, 200 ml jogurta, 100 ml ulja i 200 ml kisele vode. Jaja se umute sa sirom, jogurtom i kiselom vodom. Kore se gužvaju, umaču u smesu i slažu u tepsiju. Peče se 40 minuta na 180 °C, dok ne porumeni. Kisela voda daje gibanici vazdušastu strukturu."
+        },
+        {
+          "page": 19,
+          "text": "Proja. Umesi se 300 g kukuruznog brašna, 100 g pšeničnog brašna, 2 jaja, 250 ml jogurta, 100 ml ulja, prašak za pecivo i kašičica soli. Smesa treba da bude gusta kao kajmak. Izlije se u nauljen pleh i peče 35 minuta na 220 °C. Proja se služi topla, uz sir i kiselo mleko."
+        },
+        {
+          "page": 25,
+          "text": "Pileća supa. Pile se stavi u hladnu vodu sa šargarepom, peršunom i celerom. Supa ne sme da ključa jako, nego samo da lagano vri dva sata, inače postaje mutna. Pena se skuplja kašikom u prvih petnaest minuta. So se dodaje tek na kraju. Za domaće rezance supa se procedi pa se rezanci kuvaju u njoj pet minuta."
+        },
+        {
+          "page": 26,
+          "text": "Pohovana piletina. Pileći file se iseče na šnicle i marinira 30 minuta u mleku sa malo soli i belog luka, da meso ostane sočno. Šnicle se uvaljaju redom u brašno, umućeno jaje i prezle. Prže se u dubokom ulju zagrejanom na 170 °C, oko četiri minuta sa svake strane. Posle prženja se ostave na papirnom ubrusu."
+        },
+        {
+          "page": 33,
+          "text": "Musaka od krompira. Krompir se seče na kolutove debljine 5 mm. U vatrostalnu posudu ređa se sloj krompira, pa sloj mlevenog mesa propirjanog sa lukom, pa opet krompir. Preliv se pravi od 3 jaja i 200 ml mleka i izlije preko poslednjeg sloja. Musaka se peče 50 minuta na 200 °C. Pre sečenja treba da odstoji deset minuta."
+        },
+        {
+          "page": 34,
+          "text": "Posni pasulj. Pasulj se kuva sa šargarepom, lovorovim listom i dve suve paprike, bez mesa i bez masti. Kad omekša, doda se zaprška od ulja i kašike brašna sa alevom paprikom, pa se kuva još deset minuta. Ovakav pasulj je posan i može se jesti u dane posta na ulju. Uz njega ide turšija."
+        },
+        {
+          "page": 41,
+          "text": "Palačinke. Umute se 2 jaja, 250 ml mleka, 250 ml mineralne vode i 200 g brašna, uz prstohvat soli. Mineralna voda čini palačinke tanjim i mekšim. Testo treba da odmori 30 minuta pre pečenja. Palačinke se peku u tiganju premazanom sa malo ulja, oko minut sa svake strane."
+        },
+        {
+          "page": 42,
+          "text": "Vanilice. Od 500 g brašna, 250 g masti, 150 g šećera, 100 g mlevenih oraha i jednog jajeta umesi se testo. Razvije se na debljinu od pola santimetra i vadi modlicom. Peku se 12 minuta na 180 °C, da ostanu bele. Dva kolačića se spoje pekmezom od šipka i uvaljaju u šećer u prahu sa vanilom."
+        },
+        {
+          "page": 47,
+          "text": "Čuvanje kuvanih jela. Kuvano jelo se ohladi najduže dva sata na sobnoj temperaturi i stavi u frižider, gde traje do tri dana. Supa i čorba mogu da se zamrznu i traju do 3 meseca u zamrzivaču. Odmrznuto jelo se ne zamrzava ponovo. Sarma i podvarak se dobro zamrzavaju, a jela sa krompirom gube ukus."
+        },
+        {
+          "page": 48,
+          "text": "Mere u kuhinji. Jedna šolja je 250 ml, jedna supena kašika je 15 ml, a jedna kašičica 5 ml. Čaša za vodu je oko 200 ml. Prstohvat soli je ono što stane između palca i dva prsta, otprilike osmina kašičice. Kašika brašna je oko 10 g, a kašika šećera oko 12 g."
+        }
+      ]
+    },
+    {
+      "id": "bbbbbbbb-0000-4000-8000-000000000002",
+      "title": "Zimnica i testa (probna knjiga)",
+      "pages": [
+        {
+          "page": 7,
+          "text": "Ajvar. Na 5 kg crvenih babura ide 1 kg patlidžana, 300 ml ulja, so i malo sirćeta. Babure se peku dok kožica ne pocrni, ostave pokrivene da se oznoje pa se ljušte. Samlevene paprike kuvaju se oko dva sata uz stalno mešanje, dok se ne zgusnu, a ulje se dodaje postepeno. Vruć ajvar se sipa u tegle i tegle se okrenu naopako."
+        },
+        {
+          "page": 8,
+          "text": "Ljutenica. Za ljutenicu se peku paprike i patlidžan, pa se ljušte i seckaju. Doda se oljušten paradajz, beli luk i dve ljute papričice. Kuva se sat vremena, dok ne bude gusto. Tegle se sterilišu 20 minuta u loncu sa vodom. Ljutenica je ljuća od ajvara i ima komadiće povrća."
+        },
+        {
+          "page": 15,
+          "text": "Kiseli krastavčići. Sitni krastavčići se operu i slože u tegle sa mirođijom, belim lukom i biberom u zrnu. Rasol se pravi od 1 l vode, 100 ml sirćeta 9% i jedne kašike soli, prokuva se i vruć sipa u tegle. Tegle se sterilišu 10 minuta. Krastavčići su spremni posle tri nedelje."
+        },
+        {
+          "page": 16,
+          "text": "Kiseli kupus u buretu. Glavicama se izvadi koren, u šupljinu se stavi so, pa se glavice slažu u bure. Na 25 kg kupusa ide 1 kg krupne soli. Bure se naliva vodom da pokrije kupus i pritisne kamenom. Pretakanje se radi svaki dan prve dve nedelje: voda se pusti na slavinu i sipa odozgo. Kupus je gotov za četiri do šest nedelja."
+        },
+        {
+          "page": 22,
+          "text": "Džem od šljiva. Na 1 kg očišćenih šljiva ide 300 g šećera i kesica pektina po želji. Šljive se kuvaju oko 40 minuta uz mešanje. Da li je džem gotov proverava se tako da se kap stavi na hladan tanjir: ako se kap ne razliva, džem je gotov. Vruć se sipa u tople tegle."
+        },
+        {
+          "page": 23,
+          "text": "Slatko od višanja. Višnjama se izvade koštice, pa se pomešaju sa istom količinom šećera, jedan prema jedan, i ostave preko noći da puste sok. Kuva se na jakoj vatri bez mešanja, samo se protrese šerpa. Limunov sok se dodaje na kraju, kad se slatko skloni sa vatre, da ne bi kristalisalo."
+        },
+        {
+          "page": 30,
+          "text": "Hleb na kvascu. Za jedan hleb treba 500 g brašna T-500, 20 g svežeg kvasca, 320 ml mlake vode, kašičica soli i kašičica šećera. Kvasac se razmuti u vodi sa šećerom. Testo se mesi deset minuta i ostavi da naraste jedan sat na toplom. Hleb se peče 35 minuta na 220 °C, a u rernu se stavi i posuda sa vodom."
+        },
+        {
+          "page": 31,
+          "text": "Kiflice. Testo od 500 g brašna, kesice suvog kvasca, 200 ml mleka i 100 ml ulja razvije se u krug i iseče na trouglove. Na široki deo stavi se sir ili pekmez i kiflice se uviju. Pre pečenja se premažu žumancetom i pospu susamom. Peku se 15 minuta na 200 °C."
+        },
+        {
+          "page": 36,
+          "text": "Slavska pogača. Testo se pravi od brašna, mleka, kvasca, jajeta i malo putera. Deo testa se ostavi za ukras: od tri tanke trake ispliće se pletenica koja se stavi oko ivice, a na sredinu krst od testa. Pogača se premaže jajetom i peče 40 minuta na 190 °C."
+        },
+        {
+          "page": 37,
+          "text": "Posna pita sa jabukama. Kore se premazuju uljem umesto puterom, pa je pita posna. Za fil se izrenda 1 kg kiselih jabuka, doda 150 g šećera, kašičica cimeta i šaka mlevenih oraha. Kore se slažu naizmenično sa filom. Peče se 35 minuta na 200 °C i posle pečenja preliva hladnim sirupom."
+        },
+        {
+          "page": 44,
+          "text": "Kvasac. Kocka svežeg kvasca ima 42 g. Kesica od 7 g suvog kvasca zamenjuje 20 g svežeg kvasca, odnosno pola kocke. Suvi kvasac se može dodati direktno u brašno, a svež se prvo razmuti u mlakoj tečnosti. Previše vruća voda, preko 45 °C, ubija kvasac."
+        },
+        {
+          "page": 45,
+          "text": "Testo za picu. Za dve pice treba 500 g brašna tip 00, 3 g suvog kvasca, 330 ml hladne vode, 10 g soli i kašika maslinovog ulja. Testo se kratko umesi pa odmara 24 sata u frižideru, što mu daje ukus i mehuriće. Pre razvijanja stoji dva sata na sobnoj temperaturi. Peče se na najjačoj temperaturi rerne."
+        }
+      ]
+    }
+  ]
+}
