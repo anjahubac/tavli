@@ -1,7 +1,9 @@
 /// Local rollout guards for persisting catalog links in recipe rows.
 ///
-/// Both conditions must be explicitly enabled after every syncing device has
-/// upgraded and its old outbox has drained. The shipped default stays closed.
+/// Opened in build 1.0.2+3, the agreed floor (team decision 2026-12-10, see
+/// specs/018-ingredient-catalog/link-rollout-plan.md): every syncing device
+/// updates to this build or later after its old outbox has drained. Tests
+/// pass `const RecipeLinkRollout()` to check the closed behavior.
 final class RecipeLinkRollout {
   const RecipeLinkRollout({
     this.allDevicesAtCompatibleBuild = false,
@@ -14,4 +16,7 @@ final class RecipeLinkRollout {
   bool get enabled => allDevicesAtCompatibleBuild && oldOutboxesDrained;
 }
 
-const recipeLinkRollout = RecipeLinkRollout();
+const recipeLinkRollout = RecipeLinkRollout(
+  allDevicesAtCompatibleBuild: true,
+  oldOutboxesDrained: true,
+);

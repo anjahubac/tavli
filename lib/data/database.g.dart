@@ -2990,6 +2990,21 @@ class $ShoppingItemsTable extends ShoppingItems
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _approximateMeta = const VerificationMeta(
+    'approximate',
+  );
+  @override
+  late final GeneratedColumn<bool> approximate = GeneratedColumn<bool>(
+    'approximate',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("approximate" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3003,6 +3018,7 @@ class $ShoppingItemsTable extends ShoppingItems
     fromRecipeIdsJson,
     householdId,
     purchaseProvenanceJson,
+    approximate,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3096,6 +3112,15 @@ class $ShoppingItemsTable extends ShoppingItems
         ),
       );
     }
+    if (data.containsKey('approximate')) {
+      context.handle(
+        _approximateMeta,
+        approximate.isAcceptableOrUnknown(
+          data['approximate']!,
+          _approximateMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3149,6 +3174,10 @@ class $ShoppingItemsTable extends ShoppingItems
         DriftSqlType.string,
         data['${effectivePrefix}purchase_provenance_json'],
       ),
+      approximate: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}approximate'],
+      )!,
     );
   }
 
@@ -3173,6 +3202,9 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
   /// Zamrznuti izvori, porcije i raspodela u trenutku kupovine (v5); kasnije
   /// izmene plana ne menjaju istoriju kupovine.
   final String? purchaseProvenanceJson;
+
+  /// Amount used a food factor (density, piece weight, package): "~" (v15).
+  final bool approximate;
   const ShoppingItemRow({
     required this.id,
     required this.listId,
@@ -3185,6 +3217,7 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
     required this.fromRecipeIdsJson,
     this.householdId,
     this.purchaseProvenanceJson,
+    required this.approximate,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3210,6 +3243,7 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
         purchaseProvenanceJson,
       );
     }
+    map['approximate'] = Variable<bool>(approximate);
     return map;
   }
 
@@ -3232,6 +3266,7 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
       purchaseProvenanceJson: purchaseProvenanceJson == null && nullToAbsent
           ? const Value.absent()
           : Value(purchaseProvenanceJson),
+      approximate: Value(approximate),
     );
   }
 
@@ -3254,6 +3289,7 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
       purchaseProvenanceJson: serializer.fromJson<String?>(
         json['purchaseProvenanceJson'],
       ),
+      approximate: serializer.fromJson<bool>(json['approximate']),
     );
   }
   @override
@@ -3273,6 +3309,7 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
       'purchaseProvenanceJson': serializer.toJson<String?>(
         purchaseProvenanceJson,
       ),
+      'approximate': serializer.toJson<bool>(approximate),
     };
   }
 
@@ -3288,6 +3325,7 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
     String? fromRecipeIdsJson,
     Value<String?> householdId = const Value.absent(),
     Value<String?> purchaseProvenanceJson = const Value.absent(),
+    bool? approximate,
   }) => ShoppingItemRow(
     id: id ?? this.id,
     listId: listId ?? this.listId,
@@ -3302,6 +3340,7 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
     purchaseProvenanceJson: purchaseProvenanceJson.present
         ? purchaseProvenanceJson.value
         : this.purchaseProvenanceJson,
+    approximate: approximate ?? this.approximate,
   );
   ShoppingItemRow copyWithCompanion(ShoppingItemsCompanion data) {
     return ShoppingItemRow(
@@ -3322,6 +3361,9 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
       purchaseProvenanceJson: data.purchaseProvenanceJson.present
           ? data.purchaseProvenanceJson.value
           : this.purchaseProvenanceJson,
+      approximate: data.approximate.present
+          ? data.approximate.value
+          : this.approximate,
     );
   }
 
@@ -3338,7 +3380,8 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
           ..write('isManual: $isManual, ')
           ..write('fromRecipeIdsJson: $fromRecipeIdsJson, ')
           ..write('householdId: $householdId, ')
-          ..write('purchaseProvenanceJson: $purchaseProvenanceJson')
+          ..write('purchaseProvenanceJson: $purchaseProvenanceJson, ')
+          ..write('approximate: $approximate')
           ..write(')'))
         .toString();
   }
@@ -3356,6 +3399,7 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
     fromRecipeIdsJson,
     householdId,
     purchaseProvenanceJson,
+    approximate,
   );
   @override
   bool operator ==(Object other) =>
@@ -3371,7 +3415,8 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
           other.isManual == this.isManual &&
           other.fromRecipeIdsJson == this.fromRecipeIdsJson &&
           other.householdId == this.householdId &&
-          other.purchaseProvenanceJson == this.purchaseProvenanceJson);
+          other.purchaseProvenanceJson == this.purchaseProvenanceJson &&
+          other.approximate == this.approximate);
 }
 
 class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
@@ -3386,6 +3431,7 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
   final Value<String> fromRecipeIdsJson;
   final Value<String?> householdId;
   final Value<String?> purchaseProvenanceJson;
+  final Value<bool> approximate;
   final Value<int> rowid;
   const ShoppingItemsCompanion({
     this.id = const Value.absent(),
@@ -3399,6 +3445,7 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
     this.fromRecipeIdsJson = const Value.absent(),
     this.householdId = const Value.absent(),
     this.purchaseProvenanceJson = const Value.absent(),
+    this.approximate = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ShoppingItemsCompanion.insert({
@@ -3413,6 +3460,7 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
     this.fromRecipeIdsJson = const Value.absent(),
     this.householdId = const Value.absent(),
     this.purchaseProvenanceJson = const Value.absent(),
+    this.approximate = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        listId = Value(listId),
@@ -3430,6 +3478,7 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
     Expression<String>? fromRecipeIdsJson,
     Expression<String>? householdId,
     Expression<String>? purchaseProvenanceJson,
+    Expression<bool>? approximate,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3445,6 +3494,7 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
       if (householdId != null) 'household_id': householdId,
       if (purchaseProvenanceJson != null)
         'purchase_provenance_json': purchaseProvenanceJson,
+      if (approximate != null) 'approximate': approximate,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3461,6 +3511,7 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
     Value<String>? fromRecipeIdsJson,
     Value<String?>? householdId,
     Value<String?>? purchaseProvenanceJson,
+    Value<bool>? approximate,
     Value<int>? rowid,
   }) {
     return ShoppingItemsCompanion(
@@ -3476,6 +3527,7 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
       householdId: householdId ?? this.householdId,
       purchaseProvenanceJson:
           purchaseProvenanceJson ?? this.purchaseProvenanceJson,
+      approximate: approximate ?? this.approximate,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3518,6 +3570,9 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
         purchaseProvenanceJson.value,
       );
     }
+    if (approximate.present) {
+      map['approximate'] = Variable<bool>(approximate.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3538,6 +3593,7 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
           ..write('fromRecipeIdsJson: $fromRecipeIdsJson, ')
           ..write('householdId: $householdId, ')
           ..write('purchaseProvenanceJson: $purchaseProvenanceJson, ')
+          ..write('approximate: $approximate, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5587,6 +5643,21 @@ class $ShoppingContributionsTable extends ShoppingContributions
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
+  static const VerificationMeta _approximateMeta = const VerificationMeta(
+    'approximate',
+  );
+  @override
+  late final GeneratedColumn<bool> approximate = GeneratedColumn<bool>(
+    'approximate',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("approximate" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5600,6 +5671,7 @@ class $ShoppingContributionsTable extends ShoppingContributions
     name,
     category,
     notesJson,
+    approximate,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5699,6 +5771,15 @@ class $ShoppingContributionsTable extends ShoppingContributions
         notesJson.isAcceptableOrUnknown(data['notes_json']!, _notesJsonMeta),
       );
     }
+    if (data.containsKey('approximate')) {
+      context.handle(
+        _approximateMeta,
+        approximate.isAcceptableOrUnknown(
+          data['approximate']!,
+          _approximateMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5755,6 +5836,10 @@ class $ShoppingContributionsTable extends ShoppingContributions
         DriftSqlType.string,
         data['${effectivePrefix}notes_json'],
       )!,
+      approximate: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}approximate'],
+      )!,
     );
   }
 
@@ -5782,6 +5867,9 @@ class ShoppingContributionRow extends DataClass
   final String name;
   final String category;
   final String notesJson;
+
+  /// Amount used a food factor (density, piece weight, package): "~" (v15).
+  final bool approximate;
   const ShoppingContributionRow({
     required this.id,
     this.householdId,
@@ -5794,6 +5882,7 @@ class ShoppingContributionRow extends DataClass
     required this.name,
     required this.category,
     required this.notesJson,
+    required this.approximate,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5815,6 +5904,7 @@ class ShoppingContributionRow extends DataClass
     map['name'] = Variable<String>(name);
     map['category'] = Variable<String>(category);
     map['notes_json'] = Variable<String>(notesJson);
+    map['approximate'] = Variable<bool>(approximate);
     return map;
   }
 
@@ -5837,6 +5927,7 @@ class ShoppingContributionRow extends DataClass
       name: Value(name),
       category: Value(category),
       notesJson: Value(notesJson),
+      approximate: Value(approximate),
     );
   }
 
@@ -5857,6 +5948,7 @@ class ShoppingContributionRow extends DataClass
       name: serializer.fromJson<String>(json['name']),
       category: serializer.fromJson<String>(json['category']),
       notesJson: serializer.fromJson<String>(json['notesJson']),
+      approximate: serializer.fromJson<bool>(json['approximate']),
     );
   }
   @override
@@ -5874,6 +5966,7 @@ class ShoppingContributionRow extends DataClass
       'name': serializer.toJson<String>(name),
       'category': serializer.toJson<String>(category),
       'notesJson': serializer.toJson<String>(notesJson),
+      'approximate': serializer.toJson<bool>(approximate),
     };
   }
 
@@ -5889,6 +5982,7 @@ class ShoppingContributionRow extends DataClass
     String? name,
     String? category,
     String? notesJson,
+    bool? approximate,
   }) => ShoppingContributionRow(
     id: id ?? this.id,
     householdId: householdId.present ? householdId.value : this.householdId,
@@ -5903,6 +5997,7 @@ class ShoppingContributionRow extends DataClass
     name: name ?? this.name,
     category: category ?? this.category,
     notesJson: notesJson ?? this.notesJson,
+    approximate: approximate ?? this.approximate,
   );
   ShoppingContributionRow copyWithCompanion(
     ShoppingContributionsCompanion data,
@@ -5925,6 +6020,9 @@ class ShoppingContributionRow extends DataClass
       name: data.name.present ? data.name.value : this.name,
       category: data.category.present ? data.category.value : this.category,
       notesJson: data.notesJson.present ? data.notesJson.value : this.notesJson,
+      approximate: data.approximate.present
+          ? data.approximate.value
+          : this.approximate,
     );
   }
 
@@ -5941,7 +6039,8 @@ class ShoppingContributionRow extends DataClass
           ..write('micros: $micros, ')
           ..write('name: $name, ')
           ..write('category: $category, ')
-          ..write('notesJson: $notesJson')
+          ..write('notesJson: $notesJson, ')
+          ..write('approximate: $approximate')
           ..write(')'))
         .toString();
   }
@@ -5959,6 +6058,7 @@ class ShoppingContributionRow extends DataClass
     name,
     category,
     notesJson,
+    approximate,
   );
   @override
   bool operator ==(Object other) =>
@@ -5974,7 +6074,8 @@ class ShoppingContributionRow extends DataClass
           other.micros == this.micros &&
           other.name == this.name &&
           other.category == this.category &&
-          other.notesJson == this.notesJson);
+          other.notesJson == this.notesJson &&
+          other.approximate == this.approximate);
 }
 
 class ShoppingContributionsCompanion
@@ -5990,6 +6091,7 @@ class ShoppingContributionsCompanion
   final Value<String> name;
   final Value<String> category;
   final Value<String> notesJson;
+  final Value<bool> approximate;
   final Value<int> rowid;
   const ShoppingContributionsCompanion({
     this.id = const Value.absent(),
@@ -6003,6 +6105,7 @@ class ShoppingContributionsCompanion
     this.name = const Value.absent(),
     this.category = const Value.absent(),
     this.notesJson = const Value.absent(),
+    this.approximate = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ShoppingContributionsCompanion.insert({
@@ -6017,6 +6120,7 @@ class ShoppingContributionsCompanion
     required String name,
     required String category,
     this.notesJson = const Value.absent(),
+    this.approximate = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        sourceId = Value(sourceId),
@@ -6037,6 +6141,7 @@ class ShoppingContributionsCompanion
     Expression<String>? name,
     Expression<String>? category,
     Expression<String>? notesJson,
+    Expression<bool>? approximate,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6051,6 +6156,7 @@ class ShoppingContributionsCompanion
       if (name != null) 'name': name,
       if (category != null) 'category': category,
       if (notesJson != null) 'notes_json': notesJson,
+      if (approximate != null) 'approximate': approximate,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6067,6 +6173,7 @@ class ShoppingContributionsCompanion
     Value<String>? name,
     Value<String>? category,
     Value<String>? notesJson,
+    Value<bool>? approximate,
     Value<int>? rowid,
   }) {
     return ShoppingContributionsCompanion(
@@ -6081,6 +6188,7 @@ class ShoppingContributionsCompanion
       name: name ?? this.name,
       category: category ?? this.category,
       notesJson: notesJson ?? this.notesJson,
+      approximate: approximate ?? this.approximate,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6121,6 +6229,9 @@ class ShoppingContributionsCompanion
     if (notesJson.present) {
       map['notes_json'] = Variable<String>(notesJson.value);
     }
+    if (approximate.present) {
+      map['approximate'] = Variable<bool>(approximate.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6141,6 +6252,7 @@ class ShoppingContributionsCompanion
           ..write('name: $name, ')
           ..write('category: $category, ')
           ..write('notesJson: $notesJson, ')
+          ..write('approximate: $approximate, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -9663,6 +9775,873 @@ class FoodAliasesCompanion extends UpdateCompanion<FoodAliasRow> {
           ..write('householdId: $householdId, ')
           ..write('alias: $alias, ')
           ..write('aliasNormalized: $aliasNormalized, ')
+          ..write('withdrawnAt: $withdrawnAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FoodFactorCacheTable extends FoodFactorCache
+    with TableInfo<$FoodFactorCacheTable, FoodConversionFactorRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FoodFactorCacheTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _foodIdMeta = const VerificationMeta('foodId');
+  @override
+  late final GeneratedColumn<String> foodId = GeneratedColumn<String>(
+    'food_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<double> value = GeneratedColumn<double>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _packageIdMeta = const VerificationMeta(
+    'packageId',
+  );
+  @override
+  late final GeneratedColumn<String> packageId = GeneratedColumn<String>(
+    'package_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _preparationStateMeta = const VerificationMeta(
+    'preparationState',
+  );
+  @override
+  late final GeneratedColumn<String> preparationState = GeneratedColumn<String>(
+    'preparation_state',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceRefMeta = const VerificationMeta(
+    'sourceRef',
+  );
+  @override
+  late final GeneratedColumn<String> sourceRef = GeneratedColumn<String>(
+    'source_ref',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reviewedAtMeta = const VerificationMeta(
+    'reviewedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> reviewedAt = GeneratedColumn<DateTime>(
+    'reviewed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _withdrawnAtMeta = const VerificationMeta(
+    'withdrawnAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> withdrawnAt = GeneratedColumn<DateTime>(
+    'withdrawn_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    foodId,
+    householdId,
+    kind,
+    value,
+    unit,
+    packageId,
+    preparationState,
+    source,
+    sourceRef,
+    revision,
+    reviewedAt,
+    withdrawnAt,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'food_conversion_factors';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FoodConversionFactorRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('food_id')) {
+      context.handle(
+        _foodIdMeta,
+        foodId.isAcceptableOrUnknown(data['food_id']!, _foodIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_foodIdMeta);
+    }
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    }
+    if (data.containsKey('package_id')) {
+      context.handle(
+        _packageIdMeta,
+        packageId.isAcceptableOrUnknown(data['package_id']!, _packageIdMeta),
+      );
+    }
+    if (data.containsKey('preparation_state')) {
+      context.handle(
+        _preparationStateMeta,
+        preparationState.isAcceptableOrUnknown(
+          data['preparation_state']!,
+          _preparationStateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('source_ref')) {
+      context.handle(
+        _sourceRefMeta,
+        sourceRef.isAcceptableOrUnknown(data['source_ref']!, _sourceRefMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceRefMeta);
+    }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_revisionMeta);
+    }
+    if (data.containsKey('reviewed_at')) {
+      context.handle(
+        _reviewedAtMeta,
+        reviewedAt.isAcceptableOrUnknown(data['reviewed_at']!, _reviewedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reviewedAtMeta);
+    }
+    if (data.containsKey('withdrawn_at')) {
+      context.handle(
+        _withdrawnAtMeta,
+        withdrawnAt.isAcceptableOrUnknown(
+          data['withdrawn_at']!,
+          _withdrawnAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FoodConversionFactorRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FoodConversionFactorRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      foodId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}food_id'],
+      )!,
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}value'],
+      )!,
+      unit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit'],
+      ),
+      packageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}package_id'],
+      ),
+      preparationState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}preparation_state'],
+      ),
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      sourceRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_ref'],
+      )!,
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
+      reviewedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}reviewed_at'],
+      )!,
+      withdrawnAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}withdrawn_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FoodFactorCacheTable createAlias(String alias) {
+    return $FoodFactorCacheTable(attachedDatabase, alias);
+  }
+}
+
+class FoodConversionFactorRow extends DataClass
+    implements Insertable<FoodConversionFactorRow> {
+  final String id;
+  final String foodId;
+  final String? householdId;
+
+  /// `density_g_per_ml`, `piece_weight_g` or `package_amount`.
+  final String kind;
+  final double value;
+  final String? unit;
+  final String? packageId;
+  final String? preparationState;
+  final String source;
+  final String sourceRef;
+  final int revision;
+  final DateTime reviewedAt;
+  final DateTime? withdrawnAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const FoodConversionFactorRow({
+    required this.id,
+    required this.foodId,
+    this.householdId,
+    required this.kind,
+    required this.value,
+    this.unit,
+    this.packageId,
+    this.preparationState,
+    required this.source,
+    required this.sourceRef,
+    required this.revision,
+    required this.reviewedAt,
+    this.withdrawnAt,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['food_id'] = Variable<String>(foodId);
+    if (!nullToAbsent || householdId != null) {
+      map['household_id'] = Variable<String>(householdId);
+    }
+    map['kind'] = Variable<String>(kind);
+    map['value'] = Variable<double>(value);
+    if (!nullToAbsent || unit != null) {
+      map['unit'] = Variable<String>(unit);
+    }
+    if (!nullToAbsent || packageId != null) {
+      map['package_id'] = Variable<String>(packageId);
+    }
+    if (!nullToAbsent || preparationState != null) {
+      map['preparation_state'] = Variable<String>(preparationState);
+    }
+    map['source'] = Variable<String>(source);
+    map['source_ref'] = Variable<String>(sourceRef);
+    map['revision'] = Variable<int>(revision);
+    map['reviewed_at'] = Variable<DateTime>(reviewedAt);
+    if (!nullToAbsent || withdrawnAt != null) {
+      map['withdrawn_at'] = Variable<DateTime>(withdrawnAt);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  FoodFactorCacheCompanion toCompanion(bool nullToAbsent) {
+    return FoodFactorCacheCompanion(
+      id: Value(id),
+      foodId: Value(foodId),
+      householdId: householdId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(householdId),
+      kind: Value(kind),
+      value: Value(value),
+      unit: unit == null && nullToAbsent ? const Value.absent() : Value(unit),
+      packageId: packageId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(packageId),
+      preparationState: preparationState == null && nullToAbsent
+          ? const Value.absent()
+          : Value(preparationState),
+      source: Value(source),
+      sourceRef: Value(sourceRef),
+      revision: Value(revision),
+      reviewedAt: Value(reviewedAt),
+      withdrawnAt: withdrawnAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(withdrawnAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory FoodConversionFactorRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FoodConversionFactorRow(
+      id: serializer.fromJson<String>(json['id']),
+      foodId: serializer.fromJson<String>(json['foodId']),
+      householdId: serializer.fromJson<String?>(json['householdId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      value: serializer.fromJson<double>(json['value']),
+      unit: serializer.fromJson<String?>(json['unit']),
+      packageId: serializer.fromJson<String?>(json['packageId']),
+      preparationState: serializer.fromJson<String?>(json['preparationState']),
+      source: serializer.fromJson<String>(json['source']),
+      sourceRef: serializer.fromJson<String>(json['sourceRef']),
+      revision: serializer.fromJson<int>(json['revision']),
+      reviewedAt: serializer.fromJson<DateTime>(json['reviewedAt']),
+      withdrawnAt: serializer.fromJson<DateTime?>(json['withdrawnAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'foodId': serializer.toJson<String>(foodId),
+      'householdId': serializer.toJson<String?>(householdId),
+      'kind': serializer.toJson<String>(kind),
+      'value': serializer.toJson<double>(value),
+      'unit': serializer.toJson<String?>(unit),
+      'packageId': serializer.toJson<String?>(packageId),
+      'preparationState': serializer.toJson<String?>(preparationState),
+      'source': serializer.toJson<String>(source),
+      'sourceRef': serializer.toJson<String>(sourceRef),
+      'revision': serializer.toJson<int>(revision),
+      'reviewedAt': serializer.toJson<DateTime>(reviewedAt),
+      'withdrawnAt': serializer.toJson<DateTime?>(withdrawnAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  FoodConversionFactorRow copyWith({
+    String? id,
+    String? foodId,
+    Value<String?> householdId = const Value.absent(),
+    String? kind,
+    double? value,
+    Value<String?> unit = const Value.absent(),
+    Value<String?> packageId = const Value.absent(),
+    Value<String?> preparationState = const Value.absent(),
+    String? source,
+    String? sourceRef,
+    int? revision,
+    DateTime? reviewedAt,
+    Value<DateTime?> withdrawnAt = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => FoodConversionFactorRow(
+    id: id ?? this.id,
+    foodId: foodId ?? this.foodId,
+    householdId: householdId.present ? householdId.value : this.householdId,
+    kind: kind ?? this.kind,
+    value: value ?? this.value,
+    unit: unit.present ? unit.value : this.unit,
+    packageId: packageId.present ? packageId.value : this.packageId,
+    preparationState: preparationState.present
+        ? preparationState.value
+        : this.preparationState,
+    source: source ?? this.source,
+    sourceRef: sourceRef ?? this.sourceRef,
+    revision: revision ?? this.revision,
+    reviewedAt: reviewedAt ?? this.reviewedAt,
+    withdrawnAt: withdrawnAt.present ? withdrawnAt.value : this.withdrawnAt,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  FoodConversionFactorRow copyWithCompanion(FoodFactorCacheCompanion data) {
+    return FoodConversionFactorRow(
+      id: data.id.present ? data.id.value : this.id,
+      foodId: data.foodId.present ? data.foodId.value : this.foodId,
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      value: data.value.present ? data.value.value : this.value,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      packageId: data.packageId.present ? data.packageId.value : this.packageId,
+      preparationState: data.preparationState.present
+          ? data.preparationState.value
+          : this.preparationState,
+      source: data.source.present ? data.source.value : this.source,
+      sourceRef: data.sourceRef.present ? data.sourceRef.value : this.sourceRef,
+      revision: data.revision.present ? data.revision.value : this.revision,
+      reviewedAt: data.reviewedAt.present
+          ? data.reviewedAt.value
+          : this.reviewedAt,
+      withdrawnAt: data.withdrawnAt.present
+          ? data.withdrawnAt.value
+          : this.withdrawnAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FoodConversionFactorRow(')
+          ..write('id: $id, ')
+          ..write('foodId: $foodId, ')
+          ..write('householdId: $householdId, ')
+          ..write('kind: $kind, ')
+          ..write('value: $value, ')
+          ..write('unit: $unit, ')
+          ..write('packageId: $packageId, ')
+          ..write('preparationState: $preparationState, ')
+          ..write('source: $source, ')
+          ..write('sourceRef: $sourceRef, ')
+          ..write('revision: $revision, ')
+          ..write('reviewedAt: $reviewedAt, ')
+          ..write('withdrawnAt: $withdrawnAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    foodId,
+    householdId,
+    kind,
+    value,
+    unit,
+    packageId,
+    preparationState,
+    source,
+    sourceRef,
+    revision,
+    reviewedAt,
+    withdrawnAt,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FoodConversionFactorRow &&
+          other.id == this.id &&
+          other.foodId == this.foodId &&
+          other.householdId == this.householdId &&
+          other.kind == this.kind &&
+          other.value == this.value &&
+          other.unit == this.unit &&
+          other.packageId == this.packageId &&
+          other.preparationState == this.preparationState &&
+          other.source == this.source &&
+          other.sourceRef == this.sourceRef &&
+          other.revision == this.revision &&
+          other.reviewedAt == this.reviewedAt &&
+          other.withdrawnAt == this.withdrawnAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class FoodFactorCacheCompanion
+    extends UpdateCompanion<FoodConversionFactorRow> {
+  final Value<String> id;
+  final Value<String> foodId;
+  final Value<String?> householdId;
+  final Value<String> kind;
+  final Value<double> value;
+  final Value<String?> unit;
+  final Value<String?> packageId;
+  final Value<String?> preparationState;
+  final Value<String> source;
+  final Value<String> sourceRef;
+  final Value<int> revision;
+  final Value<DateTime> reviewedAt;
+  final Value<DateTime?> withdrawnAt;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const FoodFactorCacheCompanion({
+    this.id = const Value.absent(),
+    this.foodId = const Value.absent(),
+    this.householdId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.value = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.packageId = const Value.absent(),
+    this.preparationState = const Value.absent(),
+    this.source = const Value.absent(),
+    this.sourceRef = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.reviewedAt = const Value.absent(),
+    this.withdrawnAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FoodFactorCacheCompanion.insert({
+    required String id,
+    required String foodId,
+    this.householdId = const Value.absent(),
+    required String kind,
+    required double value,
+    this.unit = const Value.absent(),
+    this.packageId = const Value.absent(),
+    this.preparationState = const Value.absent(),
+    required String source,
+    required String sourceRef,
+    required int revision,
+    required DateTime reviewedAt,
+    this.withdrawnAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       foodId = Value(foodId),
+       kind = Value(kind),
+       value = Value(value),
+       source = Value(source),
+       sourceRef = Value(sourceRef),
+       revision = Value(revision),
+       reviewedAt = Value(reviewedAt),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<FoodConversionFactorRow> custom({
+    Expression<String>? id,
+    Expression<String>? foodId,
+    Expression<String>? householdId,
+    Expression<String>? kind,
+    Expression<double>? value,
+    Expression<String>? unit,
+    Expression<String>? packageId,
+    Expression<String>? preparationState,
+    Expression<String>? source,
+    Expression<String>? sourceRef,
+    Expression<int>? revision,
+    Expression<DateTime>? reviewedAt,
+    Expression<DateTime>? withdrawnAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (foodId != null) 'food_id': foodId,
+      if (householdId != null) 'household_id': householdId,
+      if (kind != null) 'kind': kind,
+      if (value != null) 'value': value,
+      if (unit != null) 'unit': unit,
+      if (packageId != null) 'package_id': packageId,
+      if (preparationState != null) 'preparation_state': preparationState,
+      if (source != null) 'source': source,
+      if (sourceRef != null) 'source_ref': sourceRef,
+      if (revision != null) 'revision': revision,
+      if (reviewedAt != null) 'reviewed_at': reviewedAt,
+      if (withdrawnAt != null) 'withdrawn_at': withdrawnAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FoodFactorCacheCompanion copyWith({
+    Value<String>? id,
+    Value<String>? foodId,
+    Value<String?>? householdId,
+    Value<String>? kind,
+    Value<double>? value,
+    Value<String?>? unit,
+    Value<String?>? packageId,
+    Value<String?>? preparationState,
+    Value<String>? source,
+    Value<String>? sourceRef,
+    Value<int>? revision,
+    Value<DateTime>? reviewedAt,
+    Value<DateTime?>? withdrawnAt,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return FoodFactorCacheCompanion(
+      id: id ?? this.id,
+      foodId: foodId ?? this.foodId,
+      householdId: householdId ?? this.householdId,
+      kind: kind ?? this.kind,
+      value: value ?? this.value,
+      unit: unit ?? this.unit,
+      packageId: packageId ?? this.packageId,
+      preparationState: preparationState ?? this.preparationState,
+      source: source ?? this.source,
+      sourceRef: sourceRef ?? this.sourceRef,
+      revision: revision ?? this.revision,
+      reviewedAt: reviewedAt ?? this.reviewedAt,
+      withdrawnAt: withdrawnAt ?? this.withdrawnAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (foodId.present) {
+      map['food_id'] = Variable<String>(foodId.value);
+    }
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<double>(value.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (packageId.present) {
+      map['package_id'] = Variable<String>(packageId.value);
+    }
+    if (preparationState.present) {
+      map['preparation_state'] = Variable<String>(preparationState.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (sourceRef.present) {
+      map['source_ref'] = Variable<String>(sourceRef.value);
+    }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
+    if (reviewedAt.present) {
+      map['reviewed_at'] = Variable<DateTime>(reviewedAt.value);
+    }
+    if (withdrawnAt.present) {
+      map['withdrawn_at'] = Variable<DateTime>(withdrawnAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FoodFactorCacheCompanion(')
+          ..write('id: $id, ')
+          ..write('foodId: $foodId, ')
+          ..write('householdId: $householdId, ')
+          ..write('kind: $kind, ')
+          ..write('value: $value, ')
+          ..write('unit: $unit, ')
+          ..write('packageId: $packageId, ')
+          ..write('preparationState: $preparationState, ')
+          ..write('source: $source, ')
+          ..write('sourceRef: $sourceRef, ')
+          ..write('revision: $revision, ')
+          ..write('reviewedAt: $reviewedAt, ')
           ..write('withdrawnAt: $withdrawnAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -13996,6 +14975,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $PantryConsumptionsTable(this);
   late final $FoodsTable foods = $FoodsTable(this);
   late final $FoodAliasesTable foodAliases = $FoodAliasesTable(this);
+  late final $FoodFactorCacheTable foodFactorCache = $FoodFactorCacheTable(
+    this,
+  );
   late final $RatingsTable ratings = $RatingsTable(this);
   late final $RatingSummariesTable ratingSummaries = $RatingSummariesTable(
     this,
@@ -14067,6 +15049,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     pantryConsumptions,
     foods,
     foodAliases,
+    foodFactorCache,
     ratings,
     ratingSummaries,
     userProfiles,
@@ -16068,6 +17051,7 @@ typedef $$ShoppingItemsTableCreateCompanionBuilder =
       Value<String> fromRecipeIdsJson,
       Value<String?> householdId,
       Value<String?> purchaseProvenanceJson,
+      Value<bool> approximate,
       Value<int> rowid,
     });
 typedef $$ShoppingItemsTableUpdateCompanionBuilder =
@@ -16083,6 +17067,7 @@ typedef $$ShoppingItemsTableUpdateCompanionBuilder =
       Value<String> fromRecipeIdsJson,
       Value<String?> householdId,
       Value<String?> purchaseProvenanceJson,
+      Value<bool> approximate,
       Value<int> rowid,
     });
 
@@ -16198,6 +17183,11 @@ class $$ShoppingItemsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get approximate => $composableBuilder(
+    column: $table.approximate,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ShoppingListsTableFilterComposer get listId {
     final $$ShoppingListsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -16307,6 +17297,11 @@ class $$ShoppingItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get approximate => $composableBuilder(
+    column: $table.approximate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ShoppingListsTableOrderingComposer get listId {
     final $$ShoppingListsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -16373,6 +17368,11 @@ class $$ShoppingItemsTableAnnotationComposer
 
   GeneratedColumn<String> get purchaseProvenanceJson => $composableBuilder(
     column: $table.purchaseProvenanceJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get approximate => $composableBuilder(
+    column: $table.approximate,
     builder: (column) => column,
   );
 
@@ -16465,6 +17465,7 @@ class $$ShoppingItemsTableTableManager
                 Value<String> fromRecipeIdsJson = const Value.absent(),
                 Value<String?> householdId = const Value.absent(),
                 Value<String?> purchaseProvenanceJson = const Value.absent(),
+                Value<bool> approximate = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ShoppingItemsCompanion(
                 id: id,
@@ -16478,6 +17479,7 @@ class $$ShoppingItemsTableTableManager
                 fromRecipeIdsJson: fromRecipeIdsJson,
                 householdId: householdId,
                 purchaseProvenanceJson: purchaseProvenanceJson,
+                approximate: approximate,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -16493,6 +17495,7 @@ class $$ShoppingItemsTableTableManager
                 Value<String> fromRecipeIdsJson = const Value.absent(),
                 Value<String?> householdId = const Value.absent(),
                 Value<String?> purchaseProvenanceJson = const Value.absent(),
+                Value<bool> approximate = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ShoppingItemsCompanion.insert(
                 id: id,
@@ -16506,6 +17509,7 @@ class $$ShoppingItemsTableTableManager
                 fromRecipeIdsJson: fromRecipeIdsJson,
                 householdId: householdId,
                 purchaseProvenanceJson: purchaseProvenanceJson,
+                approximate: approximate,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -18343,6 +19347,7 @@ typedef $$ShoppingContributionsTableCreateCompanionBuilder =
       required String name,
       required String category,
       Value<String> notesJson,
+      Value<bool> approximate,
       Value<int> rowid,
     });
 typedef $$ShoppingContributionsTableUpdateCompanionBuilder =
@@ -18358,6 +19363,7 @@ typedef $$ShoppingContributionsTableUpdateCompanionBuilder =
       Value<String> name,
       Value<String> category,
       Value<String> notesJson,
+      Value<bool> approximate,
       Value<int> rowid,
     });
 
@@ -18488,6 +19494,11 @@ class $$ShoppingContributionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get approximate => $composableBuilder(
+    column: $table.approximate,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ShoppingItemsTableFilterComposer get shoppingItemId {
     final $$ShoppingItemsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -18614,6 +19625,11 @@ class $$ShoppingContributionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get approximate => $composableBuilder(
+    column: $table.approximate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ShoppingItemsTableOrderingComposer get shoppingItemId {
     final $$ShoppingItemsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -18700,6 +19716,11 @@ class $$ShoppingContributionsTableAnnotationComposer
 
   GeneratedColumn<String> get notesJson =>
       $composableBuilder(column: $table.notesJson, builder: (column) => column);
+
+  GeneratedColumn<bool> get approximate => $composableBuilder(
+    column: $table.approximate,
+    builder: (column) => column,
+  );
 
   $$ShoppingItemsTableAnnotationComposer get shoppingItemId {
     final $$ShoppingItemsTableAnnotationComposer composer = $composerBuilder(
@@ -18828,6 +19849,7 @@ class $$ShoppingContributionsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String> category = const Value.absent(),
                 Value<String> notesJson = const Value.absent(),
+                Value<bool> approximate = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ShoppingContributionsCompanion(
                 id: id,
@@ -18841,6 +19863,7 @@ class $$ShoppingContributionsTableTableManager
                 name: name,
                 category: category,
                 notesJson: notesJson,
+                approximate: approximate,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -18856,6 +19879,7 @@ class $$ShoppingContributionsTableTableManager
                 required String name,
                 required String category,
                 Value<String> notesJson = const Value.absent(),
+                Value<bool> approximate = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ShoppingContributionsCompanion.insert(
                 id: id,
@@ -18869,6 +19893,7 @@ class $$ShoppingContributionsTableTableManager
                 name: name,
                 category: category,
                 notesJson: notesJson,
+                approximate: approximate,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -21114,6 +22139,425 @@ typedef $$FoodAliasesTableProcessedTableManager =
         BaseReferences<_$AppDatabase, $FoodAliasesTable, FoodAliasRow>,
       ),
       FoodAliasRow,
+      PrefetchHooks Function()
+    >;
+typedef $$FoodFactorCacheTableCreateCompanionBuilder =
+    FoodFactorCacheCompanion Function({
+      required String id,
+      required String foodId,
+      Value<String?> householdId,
+      required String kind,
+      required double value,
+      Value<String?> unit,
+      Value<String?> packageId,
+      Value<String?> preparationState,
+      required String source,
+      required String sourceRef,
+      required int revision,
+      required DateTime reviewedAt,
+      Value<DateTime?> withdrawnAt,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$FoodFactorCacheTableUpdateCompanionBuilder =
+    FoodFactorCacheCompanion Function({
+      Value<String> id,
+      Value<String> foodId,
+      Value<String?> householdId,
+      Value<String> kind,
+      Value<double> value,
+      Value<String?> unit,
+      Value<String?> packageId,
+      Value<String?> preparationState,
+      Value<String> source,
+      Value<String> sourceRef,
+      Value<int> revision,
+      Value<DateTime> reviewedAt,
+      Value<DateTime?> withdrawnAt,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$FoodFactorCacheTableFilterComposer
+    extends Composer<_$AppDatabase, $FoodFactorCacheTable> {
+  $$FoodFactorCacheTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get foodId => $composableBuilder(
+    column: $table.foodId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get packageId => $composableBuilder(
+    column: $table.packageId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get preparationState => $composableBuilder(
+    column: $table.preparationState,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceRef => $composableBuilder(
+    column: $table.sourceRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get reviewedAt => $composableBuilder(
+    column: $table.reviewedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get withdrawnAt => $composableBuilder(
+    column: $table.withdrawnAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FoodFactorCacheTableOrderingComposer
+    extends Composer<_$AppDatabase, $FoodFactorCacheTable> {
+  $$FoodFactorCacheTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get foodId => $composableBuilder(
+    column: $table.foodId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get packageId => $composableBuilder(
+    column: $table.packageId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get preparationState => $composableBuilder(
+    column: $table.preparationState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceRef => $composableBuilder(
+    column: $table.sourceRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get reviewedAt => $composableBuilder(
+    column: $table.reviewedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get withdrawnAt => $composableBuilder(
+    column: $table.withdrawnAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FoodFactorCacheTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FoodFactorCacheTable> {
+  $$FoodFactorCacheTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get foodId =>
+      $composableBuilder(column: $table.foodId, builder: (column) => column);
+
+  GeneratedColumn<String> get householdId => $composableBuilder(
+    column: $table.householdId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<double> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumn<String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<String> get packageId =>
+      $composableBuilder(column: $table.packageId, builder: (column) => column);
+
+  GeneratedColumn<String> get preparationState => $composableBuilder(
+    column: $table.preparationState,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceRef =>
+      $composableBuilder(column: $table.sourceRef, builder: (column) => column);
+
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get reviewedAt => $composableBuilder(
+    column: $table.reviewedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get withdrawnAt => $composableBuilder(
+    column: $table.withdrawnAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$FoodFactorCacheTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FoodFactorCacheTable,
+          FoodConversionFactorRow,
+          $$FoodFactorCacheTableFilterComposer,
+          $$FoodFactorCacheTableOrderingComposer,
+          $$FoodFactorCacheTableAnnotationComposer,
+          $$FoodFactorCacheTableCreateCompanionBuilder,
+          $$FoodFactorCacheTableUpdateCompanionBuilder,
+          (
+            FoodConversionFactorRow,
+            BaseReferences<
+              _$AppDatabase,
+              $FoodFactorCacheTable,
+              FoodConversionFactorRow
+            >,
+          ),
+          FoodConversionFactorRow,
+          PrefetchHooks Function()
+        > {
+  $$FoodFactorCacheTableTableManager(
+    _$AppDatabase db,
+    $FoodFactorCacheTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FoodFactorCacheTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FoodFactorCacheTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FoodFactorCacheTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> foodId = const Value.absent(),
+                Value<String?> householdId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<double> value = const Value.absent(),
+                Value<String?> unit = const Value.absent(),
+                Value<String?> packageId = const Value.absent(),
+                Value<String?> preparationState = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> sourceRef = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<DateTime> reviewedAt = const Value.absent(),
+                Value<DateTime?> withdrawnAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FoodFactorCacheCompanion(
+                id: id,
+                foodId: foodId,
+                householdId: householdId,
+                kind: kind,
+                value: value,
+                unit: unit,
+                packageId: packageId,
+                preparationState: preparationState,
+                source: source,
+                sourceRef: sourceRef,
+                revision: revision,
+                reviewedAt: reviewedAt,
+                withdrawnAt: withdrawnAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String foodId,
+                Value<String?> householdId = const Value.absent(),
+                required String kind,
+                required double value,
+                Value<String?> unit = const Value.absent(),
+                Value<String?> packageId = const Value.absent(),
+                Value<String?> preparationState = const Value.absent(),
+                required String source,
+                required String sourceRef,
+                required int revision,
+                required DateTime reviewedAt,
+                Value<DateTime?> withdrawnAt = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => FoodFactorCacheCompanion.insert(
+                id: id,
+                foodId: foodId,
+                householdId: householdId,
+                kind: kind,
+                value: value,
+                unit: unit,
+                packageId: packageId,
+                preparationState: preparationState,
+                source: source,
+                sourceRef: sourceRef,
+                revision: revision,
+                reviewedAt: reviewedAt,
+                withdrawnAt: withdrawnAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FoodFactorCacheTable, FoodConversionFactorRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $FoodFactorCacheTable,
+                    FoodConversionFactorRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FoodFactorCacheTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FoodFactorCacheTable,
+      FoodConversionFactorRow,
+      $$FoodFactorCacheTableFilterComposer,
+      $$FoodFactorCacheTableOrderingComposer,
+      $$FoodFactorCacheTableAnnotationComposer,
+      $$FoodFactorCacheTableCreateCompanionBuilder,
+      $$FoodFactorCacheTableUpdateCompanionBuilder,
+      (
+        FoodConversionFactorRow,
+        BaseReferences<
+          _$AppDatabase,
+          $FoodFactorCacheTable,
+          FoodConversionFactorRow
+        >,
+      ),
+      FoodConversionFactorRow,
       PrefetchHooks Function()
     >;
 typedef $$RatingsTableCreateCompanionBuilder = RatingsCompanion Function({
@@ -23676,6 +25120,8 @@ class $AppDatabaseManager {
       $$FoodsTableTableManager(_db, _db.foods);
   $$FoodAliasesTableTableManager get foodAliases =>
       $$FoodAliasesTableTableManager(_db, _db.foodAliases);
+  $$FoodFactorCacheTableTableManager get foodFactorCache =>
+      $$FoodFactorCacheTableTableManager(_db, _db.foodFactorCache);
   $$RatingsTableTableManager get ratings =>
       $$RatingsTableTableManager(_db, _db.ratings);
   $$RatingSummariesTableTableManager get ratingSummaries =>

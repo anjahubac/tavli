@@ -154,6 +154,9 @@ class ShoppingItems extends Table {
   /// izmene plana ne menjaju istoriju kupovine.
   TextColumn get purchaseProvenanceJson => text().nullable()();
 
+  /// Amount used a food factor (density, piece weight, package): "~" (v15).
+  BoolColumn get approximate => boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -259,6 +262,9 @@ class ShoppingContributions extends Table {
   TextColumn get name => text()();
   TextColumn get category => text()();
   TextColumn get notesJson => text().withDefault(const Constant('[]'))();
+
+  /// Amount used a food factor (density, piece weight, package): "~" (v15).
+  BoolColumn get approximate => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -395,6 +401,36 @@ class FoodAliases extends Table {
 
   /// Izlaz `ingredientKey`, kako je sačuvan na serveru.
   TextColumn get aliasNormalized => text()();
+  DateTimeColumn get withdrawnAt => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Reviewed per-food conversion factor (v15, 018 D1-010). Download only;
+/// a corrected value arrives as a new revision and the old one is withdrawn.
+/// No foreign key: a factor can arrive before or after its food.
+@DataClassName('FoodConversionFactorRow')
+class FoodFactorCache extends Table {
+  @override
+  String get tableName => 'food_conversion_factors';
+
+  TextColumn get id => text()();
+  TextColumn get foodId => text()();
+  TextColumn get householdId => text().nullable()();
+
+  /// `density_g_per_ml`, `piece_weight_g` or `package_amount`.
+  TextColumn get kind => text()();
+  RealColumn get value => real()();
+  TextColumn get unit => text().nullable()();
+  TextColumn get packageId => text().nullable()();
+  TextColumn get preparationState => text().nullable()();
+  TextColumn get source => text()();
+  TextColumn get sourceRef => text()();
+  IntColumn get revision => integer()();
+  DateTimeColumn get reviewedAt => dateTime()();
   DateTimeColumn get withdrawnAt => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -571,6 +607,7 @@ class UserFavorites extends Table {
     PantryConsumptions,
     Foods,
     FoodAliases,
+    FoodFactorCache,
     Ratings,
     RatingSummaries,
     UserProfiles,
@@ -629,7 +666,7 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 13) await transaction(() => _migrateToFoodNutrition(m));
       if (from < 14) await transaction(() => _migrateToFoodAllergens(m));
-      // Verzija 15 je rezervisana za faktore konverzije iz #218.
+      if (from < 15) await transaction(() => _migrateToFoodFactors(m));
       if (from < 16) await transaction(() => _migrateToRecipeSourceNote(m));
     },
   );
@@ -700,6 +737,29 @@ class AppDatabase extends _$AppDatabase {
       foods.allergenReviewedAt,
     ]) {
       await _addMissingColumn(m, foods, column);
+    }
+  }
+
+  /// v15: reviewed food conversion factors and the "~" flag on shopping
+  /// amounts. Only adds; a repeated step (reset user_version) does not fail.
+  Future<void> _migrateToFoodFactors(Migrator m) async {
+    await m.createTable(foodFactorCache);
+    final existing = {
+      for (final r in await customSelect(
+        "SELECT name FROM sqlite_master WHERE type = 'table'",
+      ).get())
+        r.read<String>('name'),
+    };
+    // Partial schemas in tests of older steps have no shopping tables.
+    if (existing.contains(shoppingContributions.actualTableName)) {
+      await _addMissingColumn(
+        m,
+        shoppingContributions,
+        shoppingContributions.approximate,
+      );
+    }
+    if (existing.contains(shoppingItems.actualTableName)) {
+      await _addMissingColumn(m, shoppingItems, shoppingItems.approximate);
     }
   }
 

@@ -83,7 +83,7 @@ void main() {
       if (c.entity == 'food' || c.entity == 'food_alias') c.entity,
   };
 
-  SyncEngine engine() => SyncEngine(
+  SyncEngine engine({Future<void> Function()? afterPull}) => SyncEngine(
     db: db,
     scope: scope,
     uploader: Uploader(
@@ -95,7 +95,34 @@ void main() {
       refreshSession: () async => false,
     ),
     downloader: downloader(),
+    afterPull: afterPull,
   );
+
+  test('prvi pull daje matcher za upravo preuzeti katalog', () async {
+    serverFood('f-shared');
+    late final SyncEngine sync;
+    final matches = <FoodMatchResult>[];
+    sync = engine(
+      afterPull: () async {
+        expect(
+          (await db.select(db.accounts).getSingle()).initialDownloadDone,
+          isFalse,
+        );
+        final matcher = await sync.catalogMatcher(catalogJustPulled: true);
+        matches.add(
+          await matcher.findByName(
+            originalText: 'naziv f-shared',
+            scope: FoodLookupScope(householdId: hid),
+          ),
+        );
+      },
+    );
+    addTearDown(sync.stop);
+
+    await sync.pull();
+
+    expect(matches.single, isA<Matched>());
+  });
 
   test(
     'engine pamti nedostupan katalog i matcher ne koristi stari keš',
@@ -161,6 +188,48 @@ void main() {
     expect(result.catalog, CatalogStatus.available);
     expect(await localFoods(), {'f-shared', 'f-own'});
     expect(await localAliases(), {'a-shared', 'a-own'});
+  });
+
+  void serverFactor(String id, String foodId, {String? withdrawnAt}) =>
+      backend.server.upsert('food_conversion_factors', [
+        {
+          'id': id,
+          'food_id': foodId,
+          'household_id': null,
+          'kind': 'piece_weight_g',
+          'value': 50,
+          'unit': null,
+          'package_id': null,
+          'preparation_state': null,
+          'source': 'USDA FoodData Central',
+          'source_ref': 'FDC 171287',
+          'revision': 1,
+          'reviewed_at': '2026-12-10T10:00:00.000Z',
+          'withdrawn_at': withdrawnAt,
+          'created_at': '2026-12-10T10:00:00.000Z',
+        },
+      ], 'id');
+
+  test('factors of shared foods arrive with the catalog', () async {
+    serverFood('f-shared');
+    serverFactor('c-shared', 'f-shared');
+
+    final result = await downloader().run();
+    expect(result.catalog, CatalogStatus.available);
+    final factor = (await db.select(db.foodFactorCache).get()).single;
+    expect(factor.id, 'c-shared');
+    expect(factor.value, 50);
+    expect(factor.sourceRef, 'FDC 171287');
+  });
+
+  test('server without the factor table keeps the catalog available', () async {
+    serverFood('f-shared');
+    backend.server.missingTables.add('food_conversion_factors');
+
+    final result = await downloader().run();
+    expect(result.catalog, CatalogStatus.available);
+    expect(await localFoods(), {'f-shared'});
+    expect(await db.select(db.foodFactorCache).get(), isEmpty);
   });
 
   test('server bez kataloga: ostalo se preuzima, status notOnServer', () async {
