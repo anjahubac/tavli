@@ -340,6 +340,39 @@ void main() {
       expect(items.every((i) => !i.approximate), isTrue);
     });
 
+    test(
+      'a factor does not cancel existing coverage in the recipe unit',
+      () async {
+        await catalogStatus(CatalogStatus.available);
+        await egg();
+        await pieceWeight('current', 50);
+        await db
+            .into(db.pantryItems)
+            .insert(
+              PantryItemsCompanion.insert(
+                id: 'pantry-egg',
+                name: 'jaje',
+                quantity: const Value(100),
+                unit: const Value('g'),
+                category: 'mlečni proizvodi i jaja',
+                addedAt: _now,
+                confirmedAt: Value(_now),
+                householdId: Value(_scope.householdId),
+              ),
+            );
+
+        await prepare();
+
+        final item = (await db.select(db.shoppingItems).get()).single;
+        expect((item.quantity, item.unit, item.approximate), (2, 'kom', false));
+        final allocation = (await db.select(db.supplyAllocations).get()).single;
+        expect(
+          (allocation.pantryItemId, allocation.micros),
+          ('pantry-egg', 100000000),
+        );
+      },
+    );
+
     test('factors are not read while the catalog is unreadable', () async {
       await catalogStatus(CatalogStatus.failed);
       await egg();
