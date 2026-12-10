@@ -282,6 +282,7 @@ void main() {
       'fetch:households',
       'fetch:foods',
       'fetch:food_aliases',
+      'fetch:food_conversion_factors',
       'fetch:households',
       'fetch:deletions',
       'rating_summaries',

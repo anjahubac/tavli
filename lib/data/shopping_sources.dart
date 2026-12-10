@@ -284,6 +284,7 @@ mixin _ShoppingSources on _ShoppingBase {
     Map<String, MealPlanEntryRow> entries, {
     required CatalogStatus catalogStatus,
     required bool hasContributions,
+    required Set<(String, String)> exactSupplyGroups,
   }) async {
     final entry = entries[s.planEntryId];
     final json = s.planEntryId == null
@@ -325,6 +326,11 @@ mixin _ShoppingSources on _ShoppingBase {
       );
       if (food != null) visibleFoods[food.id] = food;
     }
+    final factors = await _catalogReader.conversionFactorsFor(
+      FoodLookupScope(householdId: _scope.householdId),
+      visibleFoods.keys,
+      status: catalogStatus,
+    );
     return demandFor(
       DemandSource(
         id: s.id,
@@ -335,6 +341,8 @@ mixin _ShoppingSources on _ShoppingBase {
         ),
         ingredients: snapshot.ingredients,
         visibleFoods: visibleFoods,
+        factors: factors,
+        exactSupplyGroups: exactSupplyGroups,
       ),
     );
   }

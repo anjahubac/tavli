@@ -712,6 +712,36 @@ void main() {
         expect(r['withdrawn_at'], isNull);
       },
     );
+    await roundTrip(
+      const FoodConversionFactorEntity(),
+      FoodFactorCacheCompanion.insert(
+        id: 'c1',
+        foodId: 'f1',
+        kind: 'package_amount',
+        value: 400,
+        unit: const Value('g'),
+        packageId: const Value('limenka-400'),
+        source: 'Deklaracija proizvođača',
+        sourceRef: 'limenka 400 g',
+        revision: 2,
+        reviewedAt: t,
+        createdAt: t,
+        updatedAt: t,
+      ),
+      'c1',
+      (r) {
+        expect(r['household_id'], isNull);
+        expect(r['kind'], 'package_amount');
+        expect(r['value'], 400);
+        expect(r['unit'], 'g');
+        expect(r['package_id'], 'limenka-400');
+        expect(r['preparation_state'], isNull);
+        expect(r['source_ref'], 'limenka 400 g');
+        expect(r['revision'], 2);
+        expect(r['reviewed_at'], '2026-10-30T10:05:07.000Z');
+        expect(r['withdrawn_at'], isNull);
+      },
+    );
   });
 
   test(
@@ -722,6 +752,14 @@ void main() {
       expect(syncEntities.map((e) => e.name), isNot(contains('food')));
       expect(syncEntities.map((e) => e.name), isNot(contains('food_alias')));
       expect(catalogEntities.map((e) => e.name), ['food', 'food_alias']);
+      expect(
+        entityByName('food_conversion_factor'),
+        isA<FoodConversionFactorEntity>(),
+      );
+      expect(
+        syncEntities.map((e) => e.name),
+        isNot(contains('food_conversion_factor')),
+      );
     },
   );
 }

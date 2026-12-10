@@ -28,6 +28,12 @@ mixin _ShoppingReconcile on _ShoppingBase {
         CatalogStatus.values.asNameMap()[account?.catalogStatus] ??
         CatalogStatus.failed;
 
+    final supplies = await _collectSupplies(now);
+    final exactSupplyGroups = {
+      for (final supply in supplies)
+        if ((supply.micros ?? 0) > 0) (supply.ingredient, supply.unitGroup),
+    };
+
     // 1. Doprinosi: jedan po izvoru + sastojku + grupi jedinica. Zatvoreni i
     // zamenjeni izvori se ne preračunavaju.
     final contributions = <String, ShoppingContributionRow>{
@@ -49,6 +55,7 @@ mixin _ShoppingReconcile on _ShoppingBase {
         entries,
         catalogStatus: catalogStatus,
         hasContributions: existing.isNotEmpty,
+        exactSupplyGroups: exactSupplyGroups,
       );
       if (lines == null) continue;
       for (final line in lines) {
@@ -60,7 +67,8 @@ mixin _ShoppingReconcile on _ShoppingBase {
             prev.name == line.name &&
             prev.category == line.category &&
             prev.baseUnit == line.baseUnit &&
-            prev.notesJson == notes) {
+            prev.notesJson == notes &&
+            prev.approximate == line.approximate) {
           continue;
         }
         final row = ShoppingContributionsCompanion(
@@ -75,6 +83,7 @@ mixin _ShoppingReconcile on _ShoppingBase {
           name: Value(line.name),
           category: Value(line.category),
           notesJson: Value(notes),
+          approximate: Value(line.approximate),
         );
         await _db.into(_db.shoppingContributions).insertOnConflictUpdate(row);
         contributions[row.id.value] = await (_db.select(
@@ -88,64 +97,6 @@ mixin _ShoppingReconcile on _ShoppingBase {
       }
     }
 
-    // 2. Zaliha: potvrđena ostava (koja nije istekla) i kupljene stavke.
-    // Prijem kupovine u ostavu je ista zaliha kao ta kupovina.
-    final supplies = <Supply>[];
-    for (final p
-        in await (_db.select(_db.pantryItems)..where(
-              (t) =>
-                  t.householdId.equals(hid) &
-                  t.confirmedAt.isNotNull() &
-                  t.quantity.isNotNull(),
-            ))
-            .get()) {
-      if (p.expiresAt case final e? when e.isBefore(now)) continue;
-      final unit = normalizeUnit(p.unit);
-      supplies.add(
-        Supply(
-          id: p.id,
-          origin: SupplyOrigin.pantry,
-          ingredient: ingredientKey(p.name),
-          unitGroup: unit.group,
-          micros: toMicros(p.quantity!) * unit.factor,
-          samePhysicalAs: p.sourceShoppingItemId,
-        ),
-      );
-    }
-    // I received purchase belongs to the pantry lifecycle from this point on,
-    // even if its quantity is later cleared. Keep its original bought row
-    // from restoring stale numeric supply while the linked pantry row is
-    // unknown or expired.
-    final receivedPurchaseIds = {
-      for (final p
-          in await (_db.select(_db.pantryItems)..where(
-                (t) =>
-                    t.householdId.equals(hid) &
-                    t.sourceShoppingItemId.isNotNull(),
-              ))
-              .get())
-        p.sourceShoppingItemId!,
-    };
-    for (final i
-        in await (_db.select(_db.shoppingItems)..where(
-              (t) =>
-                  t.householdId.equals(hid) &
-                  t.isBought.equals(true) &
-                  t.quantity.isNotNull(),
-            ))
-            .get()) {
-      if (receivedPurchaseIds.contains(i.id)) continue;
-      final unit = normalizeUnit(i.unit);
-      supplies.add(
-        Supply(
-          id: i.id,
-          origin: SupplyOrigin.purchase,
-          ingredient: ingredientKey(i.name),
-          unitGroup: unit.group,
-          micros: toMicros(i.quantity!) * unit.factor,
-        ),
-      );
-    }
     final capacity = <String, Supply>{};
     for (final s in supplies) {
       final prev = capacity[s.canonicalId];
@@ -376,6 +327,7 @@ mixin _ShoppingReconcile on _ShoppingBase {
         unit: Value(group == unknownGroup ? null : amount?.unit),
         category: Value(cs.first.category),
         fromRecipeIdsJson: Value(jsonEncode(recipeIds)),
+        approximate: Value(total != null && open.any((c) => c.approximate)),
       );
       String itemId;
       if (current == null) {
@@ -396,7 +348,8 @@ mixin _ShoppingReconcile on _ShoppingBase {
             current.quantity != row.quantity.value ||
             current.unit != row.unit.value ||
             current.category != row.category.value ||
-            current.fromRecipeIdsJson != row.fromRecipeIdsJson.value) {
+            current.fromRecipeIdsJson != row.fromRecipeIdsJson.value ||
+            current.approximate != row.approximate.value) {
           await (_db.update(
             _db.shoppingItems,
           )..where((t) => t.id.equals(itemId))).write(row);
@@ -442,5 +395,68 @@ mixin _ShoppingReconcile on _ShoppingBase {
       await _writer.delete(_shoppingItem, id);
       items.remove(id);
     }
+  }
+
+  Future<List<Supply>> _collectSupplies(DateTime now) async {
+    final hid = _scope.householdId;
+    // Zaliha: potvrđena ostava (koja nije istekla) i kupljene stavke.
+    // Prijem kupovine u ostavu je ista zaliha kao ta kupovina.
+    final supplies = <Supply>[];
+    for (final p
+        in await (_db.select(_db.pantryItems)..where(
+              (t) =>
+                  t.householdId.equals(hid) &
+                  t.confirmedAt.isNotNull() &
+                  t.quantity.isNotNull(),
+            ))
+            .get()) {
+      if (p.expiresAt case final e? when e.isBefore(now)) continue;
+      final unit = normalizeUnit(p.unit);
+      supplies.add(
+        Supply(
+          id: p.id,
+          origin: SupplyOrigin.pantry,
+          ingredient: ingredientKey(p.name),
+          unitGroup: unit.group,
+          micros: toMicros(p.quantity!) * unit.factor,
+          samePhysicalAs: p.sourceShoppingItemId,
+        ),
+      );
+    }
+    // I received purchase belongs to the pantry lifecycle from this point on,
+    // even if its quantity is later cleared. Keep its original bought row
+    // from restoring stale numeric supply while the linked pantry row is
+    // unknown or expired.
+    final receivedPurchaseIds = {
+      for (final p
+          in await (_db.select(_db.pantryItems)..where(
+                (t) =>
+                    t.householdId.equals(hid) &
+                    t.sourceShoppingItemId.isNotNull(),
+              ))
+              .get())
+        p.sourceShoppingItemId!,
+    };
+    for (final i
+        in await (_db.select(_db.shoppingItems)..where(
+              (t) =>
+                  t.householdId.equals(hid) &
+                  t.isBought.equals(true) &
+                  t.quantity.isNotNull(),
+            ))
+            .get()) {
+      if (receivedPurchaseIds.contains(i.id)) continue;
+      final unit = normalizeUnit(i.unit);
+      supplies.add(
+        Supply(
+          id: i.id,
+          origin: SupplyOrigin.purchase,
+          ingredient: ingredientKey(i.name),
+          unitGroup: unit.group,
+          micros: toMicros(i.quantity!) * unit.factor,
+        ),
+      );
+    }
+    return supplies;
   }
 }

@@ -45,6 +45,8 @@ void main() {
         refreshes++;
         return refreshOk;
       },
+      // Generic outbox tests run without the extra link-merge read.
+      recipeLinkRollout: const RecipeLinkRollout(),
       clock: () => now,
     );
   });
@@ -146,10 +148,6 @@ void main() {
         photoStore: photoStore,
         scope: scope,
         refreshSession: () async => true,
-        recipeLinkRollout: const RecipeLinkRollout(
-          allDevicesAtCompatibleBuild: true,
-          oldOutboxesDrained: true,
-        ),
         clock: () => now,
       );
 
@@ -196,10 +194,6 @@ void main() {
           photoStore: photoStore,
           scope: scope,
           refreshSession: () async => true,
-          recipeLinkRollout: const RecipeLinkRollout(
-            allDevicesAtCompatibleBuild: true,
-            oldOutboxesDrained: true,
-          ),
           clock: () => now,
         );
 
@@ -231,10 +225,6 @@ void main() {
       photoStore: photoStore,
       scope: scope,
       refreshSession: () async => true,
-      recipeLinkRollout: const RecipeLinkRollout(
-        allDevicesAtCompatibleBuild: true,
-        oldOutboxesDrained: true,
-      ),
       clock: () => now,
     );
 
