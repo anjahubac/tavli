@@ -1,6 +1,7 @@
 // Obrada jedne knjige u koracima koji mogu da se nastave (spec 026, FR-002):
 // preuzmi fajl, izvuci tekst po stranici, podeli na chunkove, ugradi i upiši.
-// Posle svake stranice `next_page` napreduje, a upis chunkova je idempotentan,
+// Stranice se ugrađuju u grupama (do 100 chunkova po pozivu); posle svake
+// grupe `next_page` napreduje, a upis chunkova je idempotentan,
 // pa ponovljen ili prekinut poziv ne pravi duplikate. Ne loguje sadržaj knjige.
 
 import { chunkPage } from "./chunk.ts";
@@ -13,6 +14,8 @@ export const MAX_FILE_BYTES = 15 * 1024 * 1024;
 export const MAX_CHUNKS_PER_PAGE = 200;
 /** Margina ispod limita Edge Function-a; posle nje poziv vraća `partial`. */
 export const DEFAULT_BUDGET_MS = 100_000;
+/** Najviše chunkova u jednom embedding pozivu (granica batchEmbedContents). */
+export const EMBED_BATCH_CHUNKS = 100;
 
 export interface Book {
   id: string;
@@ -59,9 +62,10 @@ export interface ProcessResult {
 export async function processBook(
   deps: ProcessDeps,
   bookId: string,
-  options: { budgetMs?: number; userId?: string } = {},
+  options: { budgetMs?: number; userId?: string; batchChunks?: number } = {},
 ): Promise<ProcessResult> {
   const budgetMs = options.budgetMs ?? DEFAULT_BUDGET_MS;
+  const batchChunks = Math.max(1, options.batchChunks ?? EMBED_BATCH_CHUNKS);
   const initial = await deps.getBook(bookId);
   if (!initial) return { status: "failed", nextPage: 1 };
   if (
@@ -102,17 +106,32 @@ export async function processBook(
     await deps.updateBook(book.id, { pages: pages.length });
 
     const firstPage = book.nextPage;
-    for (let n = firstPage; n <= pages.length; n++) {
-      // Bar jedna stranica po pozivu, da obrada uvek napreduje.
+    let n = firstPage;
+    while (n <= pages.length) {
+      // Bar jedna grupa po pozivu, da obrada uvek napreduje.
       if (n > firstPage && deps.now() - started > budgetMs) {
         return { status: "partial", nextPage: n };
       }
-      const chunks = chunkPage(pages[n - 1]);
-      if (chunks.length > MAX_CHUNKS_PER_PAGE) return fail("too_large");
-      if (chunks.length > 0) {
+      // Grupa susednih stranica čiji chunkovi staju u jedan embedding poziv:
+      // svaki poziv troši jednu AI rezervaciju, pa jedan poziv po stranici
+      // potroši dnevni limit korisnika već na srednjoj knjizi.
+      const group: { page: number; chunks: string[] }[] = [];
+      let total = 0;
+      for (let p = n; p <= pages.length; p++) {
+        const chunks = chunkPage(pages[p - 1]);
+        if (chunks.length > MAX_CHUNKS_PER_PAGE) {
+          if (group.length === 0) return fail("too_large");
+          break;
+        }
+        if (group.length > 0 && total + chunks.length > batchChunks) break;
+        group.push({ page: p, chunks });
+        total += chunks.length;
+      }
+      const texts = group.flatMap((g) => g.chunks);
+      if (texts.length > 0) {
         let vectors: number[][];
         try {
-          vectors = await deps.embed(chunks, options.userId);
+          vectors = await deps.embed(texts, options.userId);
         } catch (error) {
           if (error instanceof EmbedQuotaError) {
             await deps.updateBook(book.id, {
@@ -128,21 +147,29 @@ export async function processBook(
           return { status: "partial", nextPage: n };
         }
         if (
-          vectors.length !== chunks.length ||
+          vectors.length !== texts.length ||
           vectors.some((v) => v.length !== EMBEDDING_DIMENSIONS)
         ) {
           return fail("embed_invalid");
         }
-        await deps.insertChunks(chunks.map((content, i) => ({
-          cookbookId: book.id,
-          householdId: book.householdId,
-          page: n,
-          chunkIndex: i,
-          content,
-          embedding: vectors[i],
-        })));
+        let k = 0;
+        const rows: ChunkRow[] = [];
+        for (const g of group) {
+          g.chunks.forEach((content, i) => {
+            rows.push({
+              cookbookId: book.id,
+              householdId: book.householdId,
+              page: g.page,
+              chunkIndex: i,
+              content,
+              embedding: vectors[k++],
+            });
+          });
+        }
+        await deps.insertChunks(rows);
       }
-      await deps.updateBook(book.id, { nextPage: n + 1 });
+      n = group[group.length - 1].page + 1;
+      await deps.updateBook(book.id, { nextPage: n });
     }
 
     await deps.updateBook(book.id, {
