@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -81,6 +82,7 @@ class TavliListRow extends StatefulWidget {
     this.onTap,
     this.showChevron = false,
     this.onRemove,
+    this.fullSwipeToRemove = false,
     this.removeLabel = 'Ukloni',
     this.trailing,
     this.destructive = false,
@@ -97,6 +99,9 @@ class TavliListRow extends StatefulWidget {
   final VoidCallback? onTap;
   final bool showChevron;
   final VoidCallback? onRemove;
+
+  /// Otpuštanje posle prevlačenja dužeg od pola ekrana poziva [onRemove].
+  final bool fullSwipeToRemove;
   final String removeLabel;
 
   /// Dugmad desno od naziva; ne stapaju se sa redom za čitač ekrana.
@@ -111,11 +116,13 @@ class TavliListRow extends StatefulWidget {
 
 class _TavliListRowState extends State<TavliListRow>
     with SingleTickerProviderStateMixin {
-  // 0 = zatvoreno, 1 = dugme „Ukloni“ potpuno otkriveno.
-  late final _reveal = AnimationController(
+  // 0 = zatvoreno, _removeWidth = dugme „Ukloni“ potpuno otkriveno.
+  late final _reveal = AnimationController.unbounded(
     vsync: this,
     duration: TavliMotion.feedback,
   );
+  double? _dragStartReveal;
+  double _dragDistance = 0;
 
   @override
   void didUpdateWidget(TavliListRow old) {
@@ -129,24 +136,59 @@ class _TavliListRowState extends State<TavliListRow>
     super.dispose();
   }
 
+  void _startDrag(DragStartDetails _) {
+    _reveal.stop();
+    _dragStartReveal = _reveal.value;
+    _dragDistance = 0;
+  }
+
   void _drag(DragUpdateDetails d) {
     final dx = Directionality.of(context) == TextDirection.rtl
         ? -d.primaryDelta!
         : d.primaryDelta!;
-    _reveal.value -= dx / _removeWidth;
+    final start = _dragStartReveal;
+    if (start != null) {
+      _dragDistance -= dx;
+      _reveal.value = (start + _dragDistance).clamp(
+        0.0,
+        MediaQuery.sizeOf(context).width,
+      );
+    } else {
+      _reveal.value = (_reveal.value - dx).clamp(0.0, _removeWidth);
+    }
   }
 
   void _settle(DragEndDetails d) {
+    if (widget.fullSwipeToRemove) {
+      final start = _dragStartReveal;
+      _dragStartReveal = null;
+      if (start == null) return;
+      if (_dragDistance > MediaQuery.sizeOf(context).width / 2) {
+        _remove();
+      } else {
+        final startedOpen = start > _removeWidth / 2;
+        _animate(_dragDistance > 0 || (_dragDistance == 0 && startedOpen));
+      }
+      return;
+    }
     final v = d.primaryVelocity ?? 0;
-    final open = v.abs() > 300 ? v < 0 : _reveal.value > 0.5;
+    final open = v.abs() > 300 ? v < 0 : _reveal.value > _removeWidth / 2;
     _animate(open);
+  }
+
+  void _cancelDrag() {
+    final start = _dragStartReveal;
+    _dragStartReveal = null;
+    if (start != null) _animate(start > _removeWidth / 2);
   }
 
   void _animate(bool open) {
     if (reduceMotion(context)) {
-      _reveal.value = open ? 1 : 0;
+      _reveal.value = open ? _removeWidth : 0;
     } else {
-      unawaited(open ? _reveal.forward() : _reveal.reverse());
+      unawaited(
+        open ? _reveal.animateTo(_removeWidth) : _reveal.animateBack(0),
+      );
     }
   }
 
@@ -258,56 +300,60 @@ class _TavliListRowState extends State<TavliListRow>
     if (trailing != null && onRemove == null) return row;
     if (onRemove == null) return MergeSemantics(child: row);
 
+    final swipeRow = GestureDetector(
+      dragStartBehavior: widget.fullSwipeToRemove
+          ? DragStartBehavior.down
+          : DragStartBehavior.start,
+      onHorizontalDragStart: widget.fullSwipeToRemove ? _startDrag : null,
+      onHorizontalDragUpdate: _drag,
+      onHorizontalDragEnd: _settle,
+      onHorizontalDragCancel: widget.fullSwipeToRemove ? _cancelDrag : null,
+      child: Stack(
+        children: [
+          if (widget.fullSwipeToRemove)
+            Positioned.fill(child: ColoredBox(color: c.error)),
+          Positioned.fill(
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: _RemoveAction(
+                label: widget.removeLabel,
+                onPressed: _remove,
+              ),
+            ),
+          ),
+          AnimatedBuilder(
+            animation: _reveal,
+            builder: (context, child) => Transform.translate(
+              offset: Offset(
+                (Directionality.of(context) == TextDirection.rtl ? 1 : -1) *
+                    _reveal.value,
+                0,
+              ),
+              child: child,
+            ),
+            child: row,
+          ),
+        ],
+      ),
+    );
     return MergeSemantics(
       child: Semantics(
         customSemanticsActions: {
           CustomSemanticsAction(label: widget.removeLabel): _remove,
         },
-        child: GestureDetector(
-          onHorizontalDragUpdate: _drag,
-          onHorizontalDragEnd: _settle,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: _RemoveAction(
-                    label: widget.removeLabel,
-                    reveal: _reveal,
-                    onPressed: _remove,
-                  ),
-                ),
-              ),
-              AnimatedBuilder(
-                animation: _reveal,
-                builder: (context, child) => Transform.translate(
-                  offset: Offset(
-                    (Directionality.of(context) == TextDirection.rtl ? 1 : -1) *
-                        _reveal.value *
-                        _removeWidth,
-                    0,
-                  ),
-                  child: child,
-                ),
-                child: row,
-              ),
-            ],
-          ),
-        ),
+        // Flutter može da pozove onEnd i kad je započeti gest otkazan.
+        child: widget.fullSwipeToRemove
+            ? Listener(onPointerCancel: (_) => _cancelDrag(), child: swipeRow)
+            : swipeRow,
       ),
     );
   }
 }
 
 class _RemoveAction extends StatelessWidget {
-  const _RemoveAction({
-    required this.label,
-    required this.reveal,
-    required this.onPressed,
-  });
+  const _RemoveAction({required this.label, required this.onPressed});
 
   final String label;
-  final Animation<double> reveal;
   final VoidCallback onPressed;
 
   @override

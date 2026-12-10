@@ -52,7 +52,8 @@ placeholder. This revision adds the Ostava screen and the functions below.
   earlier category grouping). Search filters by name; the count shows all items
   ("1 namirnica", "3 namirnice", "7 namirnica"). Phone: one card list, floating
   "Dodaj namirnicu". Wide (≥ 720): page header with search and "Dodaj namirnicu",
-  table Namirnica · Količina.
+  table Namirnica · Količina. The canvas add button remains available when the
+  pantry is empty so the person can add their first food.
 - **FR-103**: Adding searches the food catalog (name and aliases, withdrawn
   foods hidden) and offers "Dodaj „…“ kao novu namirnicu". The second step asks
   for an optional quantity (minus/plus, input) and unit (kom, g, kg, ml, l).
@@ -73,8 +74,12 @@ placeholder. This revision adds the Ostava screen and the functions below.
   because a server deletion tombstone blocks re-inserting the same id. A
   received purchase row is not deleted: its quantity becomes 0 and it is
   hidden, so the purchase stays received and cannot be moved in twice. Phone:
-  swipe left reveals "Ukloni". Wide: a trash button ("Ukloni iz ostave") appears
-  on hover or keyboard focus; screen readers get a custom "Ukloni" action.
+  show the red "Ukloni" action during a left swipe. On release, a swipe longer
+  than half the screen width removes the food immediately. A shorter swipe or
+  one of exactly half the screen width leaves "Ukloni" open for a tap. A
+  cancelled gesture never removes the food. Wide: a trash button ("Ukloni iz
+  ostave") appears on hover or keyboard focus; screen readers get a custom
+  "Ukloni" action.
 - **FR-106**: Checked purchases move only via explicit "Prebaci u ostavu", once;
   a purchase and its pantry receipt are a single supply credit.
 - **FR-107**: Cooking consumes known quantities once without negative stock;
@@ -115,6 +120,11 @@ placeholder. This revision adds the Ostava screen and the functions below.
 - **US7 / SC-007**: With a fake AI answer, a photo yields a list; unchecking
   one item adds only the rest. Cancel, "Odbaci" and a no-food answer add
   nothing.
+- **US8 / SC-008**: From an empty pantry on a phone, use "Dodaj namirnicu"
+  to create the first food and see it in the list.
+- **US9 / SC-009**: On a phone, release a left swipe just over half the screen
+  width to remove the food and offer "Vrati". A swipe just under or at half
+  the screen width requires a tap on "Ukloni". Cancelling a swipe keeps the food.
 
 Evidence: `test/features/pantry/`, `test/data/pantry_repository_test.dart`,
 `test/data/food_catalog_reader_test.dart`, `test/ai/pantry_ai_test.dart`,
