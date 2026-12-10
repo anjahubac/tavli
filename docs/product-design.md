@@ -102,12 +102,15 @@ preserving the same action on compact views.
 
 Presence means available; do not display a redundant “imam” badge. Quantity is
 optional. The list is flat, sorted by name, with search; add from the catalog or
-as a new name, and display plain names when quantity is unknown. There is no
+as a new name, and display plain names when quantity is unknown. Keep
+“Dodaj namirnicu” available when the pantry is empty. There is no
 expiry entry, expiry warning or “use first” feature in this target. Legacy
 expiry columns are not dropped by documentation: a later migration must
 preserve data and older-client compatibility explicitly.
 
-Swipe left to reveal “Ukloni” on phone; on desktop a trash action appears on
+On phone, a left swipe reveals “Ukloni” as the row moves. Releasing after more
+than half the screen width removes the food. At half the screen width or less,
+tap the revealed “Ukloni” to remove it. On desktop a trash action appears on
 hover or keyboard focus. Removal offers “Vrati”. Tap an entry to edit quantity
 with minus/plus and direct input. The same food and unit show as one row with
 the summed quantity, also after “Prebaci u ostavu”. “Slikaj namirnice” suggests

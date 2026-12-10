@@ -63,10 +63,23 @@ void main() {
     expect(pantryCountLabel(23), '23 namirnice');
   });
 
-  testTavli('prazna ostava: animacija i poruka, bez pretrage', (tester) async {
-    await pumpTavli(tester, location: '/pantry');
+  testTavli('prazna ostava: dodavanje prve namirnice', (tester) async {
+    final app = await pumpTavli(tester, location: '/pantry');
     expect(find.text('Još nema unetih namirnica'), findsOneWidget);
     expect(find.byType(TavliSearchField), findsNothing);
+
+    await tester.tap(find.text('Dodaj namirnicu'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Kari');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dodaj „Kari“ kao novu namirnicu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dodaj u ostavu'));
+    await tester.pumpAndSettle();
+
+    expect((await app.db.select(app.db.pantryItems).getSingle()).name, 'Kari');
+    expect(find.text('Kari'), findsOneWidget);
+    expect(find.text('Još nema unetih namirnica'), findsNothing);
   });
 
   testTavli('telefon: lista po nazivu, količina samo kad je poznata', (
@@ -103,8 +116,10 @@ void main() {
       location: '/pantry',
       setup: pantry(_items),
     );
-    await tester.drag(find.text('Jaja'), const Offset(-200, 0));
+    await tester.drag(find.text('Jaja'), Offset(1 - phone.width / 2, 0));
     await tester.pumpAndSettle();
+    expect(find.text('Jaja'), findsOneWidget);
+    expect(_message('Uklonjeno: Jaja'), findsNothing);
     await tester.tap(_removeIn('Jaja'));
     await tester.pumpAndSettle();
     expect(find.text('Jaja'), findsNothing);
@@ -117,6 +132,45 @@ void main() {
     expect(await app.db.select(app.db.pantryItems).get(), hasLength(3));
   });
 
+  testTavli('prevlačenje duže od pola ekrana uklanja red pri puštanju', (
+    tester,
+  ) async {
+    await pumpTavli(tester, location: '/pantry', setup: pantry(_items));
+    final row = find.ancestor(
+      of: find.text('Jaja'),
+      matching: find.byType(TavliListRow),
+    );
+    final gesture = await tester.startGesture(tester.getCenter(row));
+    await gesture.moveBy(Offset(-1 - phone.width / 2, 0));
+    await tester.pump();
+    expect(_removeIn('Jaja').hitTestable(), findsOneWidget);
+    expect(_message('Uklonjeno: Jaja'), findsNothing);
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(find.text('Jaja'), findsNothing);
+    expect(_message('Uklonjeno: Jaja'), findsOneWidget);
+
+    await tester.tap(find.text('Vrati'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jaja'), findsOneWidget);
+  });
+
+  testTavli('otkazano prevlačenje ne uklanja red', (tester) async {
+    await pumpTavli(tester, location: '/pantry', setup: pantry(_items));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Jaja')),
+    );
+    await gesture.moveBy(Offset(-1 - phone.width / 2, 0));
+    await tester.pump();
+    expect(_removeIn('Jaja').hitTestable(), findsOneWidget);
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+    expect(find.text('Jaja'), findsOneWidget);
+    expect(_removeIn('Jaja').hitTestable(), findsNothing);
+    expect(_message('Uklonjeno: Jaja'), findsNothing);
+  });
+
   testTavli('posle poruke bez „Vrati“ namirnica je obrisana i ide na server', (
     tester,
   ) async {
@@ -125,8 +179,9 @@ void main() {
       location: '/pantry',
       setup: pantry(_items),
     );
-    await tester.drag(find.text('Mleko'), const Offset(-200, 0));
+    await tester.drag(find.text('Mleko'), Offset(-phone.width / 2, 0));
     await tester.pumpAndSettle();
+    expect(find.text('Mleko'), findsOneWidget);
     await tester.tap(_removeIn('Mleko'));
     await tester.pumpAndSettle();
     await tester.pump(tavliMessageDuration);
