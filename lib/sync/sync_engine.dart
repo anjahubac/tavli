@@ -214,20 +214,21 @@ class SyncEngine {
   }
 
   /// Matcher za aktivni nalog koristi poslednji sačuvani ishod i bez mreže.
-  Future<FoodMatcher> catalogMatcher() => _db.transaction(() async {
-    final account = await _account();
-    if (_stopped ||
-        account?.householdId != _scope.householdId ||
-        account?.initialDownloadDone != true) {
-      return AliasFoodMatcher(const []);
-    }
-    final status = CatalogStatus.values.asNameMap()[account?.catalogStatus];
-    if (status == null) return AliasFoodMatcher(const []);
-    return FoodCatalogReader(_db).matcherFor(
-      FoodLookupScope(householdId: _scope.householdId),
-      status: status,
-    );
-  });
+  Future<FoodMatcher> catalogMatcher({bool catalogJustPulled = false}) =>
+      _db.transaction(() async {
+        final account = await _account();
+        if (_stopped ||
+            account?.householdId != _scope.householdId ||
+            (!catalogJustPulled && account?.initialDownloadDone != true)) {
+          return AliasFoodMatcher(const []);
+        }
+        final status = CatalogStatus.values.asNameMap()[account?.catalogStatus];
+        if (status == null) return AliasFoodMatcher(const []);
+        return FoodCatalogReader(_db).matcherFor(
+          FoodLookupScope(householdId: _scope.householdId),
+          status: status,
+        );
+      });
 
   /// A Realtime check may arrive after an ongoing pull read the changed table.
   Future<PullOutcome> pullAfterCurrent() async {

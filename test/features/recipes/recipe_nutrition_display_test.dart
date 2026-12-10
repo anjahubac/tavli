@@ -82,6 +82,7 @@ Recipe _recipe({required bool linked}) => Recipe(
                 linkSource: LinkSource.confirmed,
               )
             : null,
+        unlinkedKey: linked ? null : ingredientKey(name),
       ),
   ],
   source: RecipeSource.manual,
@@ -130,7 +131,9 @@ void main() {
     expect(find.text('Računato za 7 od 8 sastojaka.'), findsOneWidget);
   });
 
-  testTavli('recept bez povezanih sastojaka ne prikazuje broj', (tester) async {
+  testTavli('recept sa namerno uklonjenim vezama ne prikazuje broj', (
+    tester,
+  ) async {
     await _openRecipe(tester, covered: 8, linked: false);
 
     expect(find.textContaining('Po porciji'), findsNothing);

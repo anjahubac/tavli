@@ -83,7 +83,7 @@ void main() {
       if (c.entity == 'food' || c.entity == 'food_alias') c.entity,
   };
 
-  SyncEngine engine() => SyncEngine(
+  SyncEngine engine({Future<void> Function()? afterPull}) => SyncEngine(
     db: db,
     scope: scope,
     uploader: Uploader(
@@ -95,7 +95,34 @@ void main() {
       refreshSession: () async => false,
     ),
     downloader: downloader(),
+    afterPull: afterPull,
   );
+
+  test('prvi pull daje matcher za upravo preuzeti katalog', () async {
+    serverFood('f-shared');
+    late final SyncEngine sync;
+    final matches = <FoodMatchResult>[];
+    sync = engine(
+      afterPull: () async {
+        expect(
+          (await db.select(db.accounts).getSingle()).initialDownloadDone,
+          isFalse,
+        );
+        final matcher = await sync.catalogMatcher(catalogJustPulled: true);
+        matches.add(
+          await matcher.findByName(
+            originalText: 'naziv f-shared',
+            scope: FoodLookupScope(householdId: hid),
+          ),
+        );
+      },
+    );
+    addTearDown(sync.stop);
+
+    await sync.pull();
+
+    expect(matches.single, isA<Matched>());
+  });
 
   test(
     'engine pamti nedostupan katalog i matcher ne koristi stari keš',

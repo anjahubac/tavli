@@ -115,7 +115,12 @@ void main() {
 
     await timers.fire();
     expect(backend.server.table('recipes'), hasLength(2));
-    expect(backend.server.calls, ['upsert:recipes:2']);
+    // Each recipe is read first so catalog links on the server are kept.
+    expect(backend.server.calls, [
+      'fetch:recipe',
+      'fetch:recipe',
+      'upsert:recipes:2',
+    ]);
     expect(engine.status, isA<AllSaved>());
   });
 
@@ -437,7 +442,10 @@ void main() {
       timers.pending.clear();
       backend.server.calls.clear();
       await full.onStart();
-      expect(backend.server.calls.first, 'upsert:recipes:1');
+      expect(backend.server.calls.take(2), [
+        'fetch:recipe',
+        'upsert:recipes:1',
+      ]);
       expect(backend.server.calls, contains('fetch:pantry_items'));
       expect(
         backend.server.calls.indexOf('upsert:recipes:1'),
@@ -523,7 +531,7 @@ void main() {
         }
 
         await full.push();
-        expect(backend.server.calls, ['upsert:recipes:1']);
+        expect(backend.server.calls, ['fetch:recipe', 'upsert:recipes:1']);
       },
     );
 

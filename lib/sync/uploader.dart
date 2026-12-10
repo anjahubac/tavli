@@ -346,7 +346,10 @@ class Uploader {
       return await _remote.fetchRecipe(id, _scope.householdId);
     } on UnauthorizedSyncError {
       rethrow;
-    } on SyncError {
+    } on SyncError catch (e) {
+      // Lost access (e.g. removed from the household): same as a denied
+      // upload, so the membership check runs instead of endless retries.
+      if (e is PermanentSyncError && e.forbidden) rethrow;
       // A failed read is never permission to upload without link protection.
       throw const TransientSyncError('recipe_read');
     } on Exception catch (_) {
