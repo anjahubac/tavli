@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -56,6 +57,14 @@ abstract interface class SyncRemote {
 
   /// Read one household-visible recipe before a guarded recipe upload.
   Future<Map<String, Object?>?> fetchRecipe(String id, String householdId);
+
+  /// Patch ingredients only if the server still has the previous contents.
+  Future<bool> updateRecipeLinks(
+    String id,
+    String householdId,
+    List<Object?> previous,
+    List<Object?> next,
+  );
 
   /// Redovi posle (since, afterId), redom po ([timeColumn], [idColumn]).
   Future<List<Map<String, Object?>>> fetchSince(
@@ -185,6 +194,30 @@ class SupabaseSyncRemote implements SyncRemote {
             .maybeSingle();
         return row == null ? null : Map<String, Object?>.of(row);
       });
+
+  @override
+  Future<bool> updateRecipeLinks(
+    String id,
+    String householdId,
+    List<Object?> previous,
+    List<Object?> next,
+  ) async {
+    final current = await fetchRecipe(id, householdId);
+    final version = current?['updated_at'];
+    if (version is! String ||
+        jsonEncode(current?['ingredients']) != jsonEncode(previous)) {
+      return false;
+    }
+    return _guard(() async {
+      final updated = await _from('recipes')
+          .update({'ingredients': next})
+          .eq('id', id)
+          .eq('household_id', householdId)
+          .eq('updated_at', version)
+          .select('id');
+      return updated.isNotEmpty;
+    });
+  }
 
   @override
   Future<List<Map<String, Object?>>> fetchSince(

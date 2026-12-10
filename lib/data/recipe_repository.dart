@@ -22,6 +22,14 @@ import 'shopping_repository.dart';
 /// Matcher za katalog namirnica aktivnog naloga, pozvan u trenutku čuvanja.
 typedef CatalogMatcherSource = Future<FoodMatcher> Function();
 
+/// Updates only recipe ingredients. Returns false if their server version
+/// no longer matches the local snapshot.
+typedef PersistCatalogLinks = Future<bool> Function(
+  String id,
+  List<Object?> previous,
+  List<Object?> next,
+);
+
 /// Recepti i njihove prethodne verzije u lokalnoj bazi (kešu naloga).
 /// Čita samo recepte domaćinstva iz [AccountScope]; svaka izmena se u istoj
 /// transakciji upisuje i u red za slanje na server ([SyncedWriter]).
@@ -79,38 +87,57 @@ class RecipeRepository {
   /// Idempotently attaches unambiguous catalog matches to existing recipe
   /// ingredients. Writes stay disabled until both rollout guards are open.
   /// Original ingredient names and approved meal snapshots are untouched.
-  Future<int> backfillCatalogLinks(FoodMatcher matcher) async {
+  Future<int> backfillCatalogLinks(
+    FoodMatcher matcher, {
+    required PersistCatalogLinks persist,
+  }) async {
     if (!_recipeLinkRollout.enabled) return 0;
+    final pending = {
+      for (final row
+          in await (_db.select(_db.syncOutbox)..where(
+                (t) =>
+                    t.accountId.equals(_scope.userId) &
+                    t.entity.equals(_recipe),
+              ))
+              .get())
+        row.recordId,
+    };
     final rows = await _all().get();
     var linked = 0;
     for (final row in rows) {
-      final ingredients = _ingredientsFromJson(row.ingredientsJson);
+      if (pending.contains(row.id)) continue;
+      final raw = jsonDecode(row.ingredientsJson) as List<Object?>;
+      final ingredients = [
+        for (final entry in raw)
+          Ingredient.fromJson(entry as Map<String, dynamic>),
+      ];
       final next = await _withCatalogLinks(
         ingredients,
         matcher,
         FoodLookupScope(householdId: _scope.householdId),
       );
       if (next == null) continue;
-      final encoded = jsonEncode([for (final i in next) i.toJson()]);
-      final applied = await _db.transaction(() async {
-        final updated =
-            await (_db.update(_db.recipes)..where(
-                  (t) =>
-                      t.id.equals(row.id) &
-                      t.householdId.equals(_scope.householdId) &
-                      t.ingredientsJson.equals(row.ingredientsJson),
-                ))
-                .write(
-                  RecipesCompanion(
-                    ingredientsJson: Value(encoded),
-                    updatedAt: Value(_clock()),
-                  ),
-                );
-        if (updated == 0) return false;
-        await _writer.upsert(_recipe, row.id);
-        return true;
-      });
-      if (applied) {
+      final linkedJson = [
+        for (final (i, ingredient) in next.indexed)
+          if (identical(ingredient, ingredients[i]))
+            raw[i]
+          else
+            {...raw[i]! as Map<String, dynamic>, ...ingredient.link!.toJson()},
+      ];
+      if (!await persist(row.id, raw, linkedJson)) continue;
+      final applied =
+          await (_db.update(_db.recipes)..where(
+                (t) =>
+                    t.id.equals(row.id) &
+                    t.householdId.equals(_scope.householdId) &
+                    t.ingredientsJson.equals(row.ingredientsJson),
+              ))
+              .write(
+                RecipesCompanion(
+                  ingredientsJson: Value(jsonEncode(linkedJson)),
+                ),
+              );
+      if (applied > 0) {
         linked +=
             next.where((i) => i.link != null).length -
             ingredients.where((i) => i.link != null).length;
