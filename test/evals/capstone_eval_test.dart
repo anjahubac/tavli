@@ -41,6 +41,7 @@ ShoppingItemRow row(
   isBought: bought,
   isManual: false,
   fromRecipeIdsJson: '[]',
+  approximate: false,
 );
 
 const chain = ChainConfig(

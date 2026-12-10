@@ -8,6 +8,7 @@ import '../../data/recipe_photo_store.dart';
 import '../../data/recipe_photo_store_platform.dart';
 import '../../data/recipe_rating_repository.dart';
 import '../../data/recipe_repository.dart';
+import '../../domain/food_matcher.dart';
 import '../../domain/recipe.dart';
 import '../../domain/recipe_rating.dart';
 import '../../domain/recipe_search.dart';
@@ -29,6 +30,10 @@ final recipeRepositoryProvider = Provider<RecipeRepository>(
     ref.watch(recipePhotoStoreProvider),
     writer: ref.watch(syncedWriterProvider),
     scope: ref.watch(accountScopeProvider) ?? noAccountScope,
+    // Bez sinhronizacije katalog nije preuzet: sastojci ostaju bez veze.
+    catalogMatcher: () async =>
+        await ref.read(syncEngineProvider)?.catalogMatcher() ??
+        AliasFoodMatcher(const []),
     clock: ref.watch(clockProvider),
   ),
 );

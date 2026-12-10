@@ -32,6 +32,7 @@ ShoppingItemRow _item(String id, {bool bought = false}) => ShoppingItemRow(
   isBought: bought,
   isManual: false,
   fromRecipeIdsJson: '[]',
+  approximate: false,
 );
 
 StoreBasketEstimate _estimate(

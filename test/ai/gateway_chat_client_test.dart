@@ -141,6 +141,7 @@ void main() {
       'recipe_summaries',
       'recipe_image_description',
       'pantry_from_photo',
+      'recipe_from_cookbook',
       'voice_draft_actions',
     ]);
     final withImages = {

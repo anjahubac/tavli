@@ -230,7 +230,11 @@ class _ShoppingItemsListState extends ConsumerState<ShoppingItemsList> {
                     ShoppingItemDetail(
                       key: ValueKey(selected.id),
                       name: selected.name,
-                      amount: amountLabel(selected.quantity, selected.unit),
+                      amount: amountLabel(
+                        selected.quantity,
+                        selected.unit,
+                        approximate: selected.approximate,
+                      ),
                       ids: selected.isManual ? const [] : [selected.id],
                       bought: selected.isBought,
                     ),
@@ -285,7 +289,11 @@ class ShoppingItemTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final amount = amountLabel(item.quantity, item.unit);
+    final amount = amountLabel(
+      item.quantity,
+      item.unit,
+      approximate: item.approximate,
+    );
     final detail = [
       if (amount != null)
         amount

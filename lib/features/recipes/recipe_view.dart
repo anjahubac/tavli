@@ -183,6 +183,8 @@ class RecipeView extends StatelessWidget {
         for (final (n, step) in recipe.steps.indexed)
           _Step(number: n + 1, text: step),
       ],
+      if (recipe.sourceNote case final note?)
+        Text('Izvor: $note', style: theme.textTheme.bodySmall),
       if (origin != null) Text(origin, style: theme.textTheme.bodySmall),
     ];
   }
