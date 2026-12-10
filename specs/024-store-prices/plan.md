@@ -27,7 +27,13 @@ selects the Delhaize Serbia and Europrom open-data CSVs. Their consolidated
 retailer/format scope and the required source/retrieval-date attribution remain
 visible in every estimate. Product and package mappings require direct evidence;
 the importer never derives package size or canonical identity from display text.
-Import runs only when an operator invokes the authenticated server endpoint.
+Import runs daily at 04:00 UTC through the `store-price-import` `pg_cron` job
+(migration `20261210120000_schedule_store_price_import.sql`); an operator can
+still call the authenticated endpoint by hand. In each deployed environment,
+configure that project's own HTTPS base URL in Vault as `store_price_import_url`
+and the same random value of at least 32 characters in Vault as
+`store_price_import_secret` and in Edge Function secrets as
+`STORE_PRICE_IMPORT_SECRET`. Missing configuration makes the job a no-op.
 
 Use [shared boundaries](../011-team-development/contracts/shared-boundaries.md)
 and the [contract template](../../.specify/templates/contract-template.md).

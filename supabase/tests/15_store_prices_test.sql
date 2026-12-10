@@ -53,5 +53,12 @@ select tests.authenticate_anon();
 select throws_ok($$select * from public.store_price_offers_for_food_ids('{}'::text[])$$,
   '42501', null, 'anonymous role cannot call the comparison RPC');
 select tests.clear_auth();
+
+select is((select count(*)::int from cron.job where jobname = 'store-price-import'), 1,
+  'daily price import is scheduled');
+select is((select schedule from cron.job where jobname = 'store-price-import'), '0 4 * * *',
+  'price import runs once a day at 04:00 UTC');
+select ok((select command from cron.job where jobname = 'store-price-import')
+  like '%x-store-price-import-secret%', 'scheduled call sends the import secret header');
 select * from finish();
 rollback;
