@@ -8,9 +8,9 @@ const env = (name: string) => Deno.env.get(name);
 const supabaseUrl = env("SUPABASE_URL");
 const serviceRoleKey = env("SUPABASE_SERVICE_ROLE_KEY");
 const importSecret = env("STORE_PRICE_IMPORT_SECRET");
-if (!supabaseUrl || !serviceRoleKey || !importSecret) {
-  throw new Error("missing_store_price_import_configuration");
-}
+// Missing configuration fails closed per request (503) instead of crashing the
+// worker at load, so a deploy before the secret is set stays harmless.
+const configured = Boolean(supabaseUrl && serviceRoleKey && importSecret);
 
 const json = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), {
@@ -212,6 +212,9 @@ async function importSource(source: (typeof retailerSources)[number]) {
 Deno.serve(async (request) => {
   if (request.method !== "POST") {
     return json(405, { error: "method_not_allowed" });
+  }
+  if (!configured) {
+    return json(503, { error: "store_price_import_not_configured" });
   }
   if (
     !secretMatches(
