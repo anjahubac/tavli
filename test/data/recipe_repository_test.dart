@@ -51,12 +51,14 @@ void main() {
   RecipeRepository repoFor(
     AccountScope s, {
     RecipeLinkRollout rollout = recipeLinkRollout,
+    CatalogMatcherSource? catalogMatcher,
   }) => RecipeRepository(
     db,
     photos,
     writer: SyncedWriter(db, accountId: s.userId, clock: () => now),
     scope: s,
     recipeLinkRollout: rollout,
+    catalogMatcher: catalogMatcher,
     clock: () => now,
   );
 
@@ -88,24 +90,28 @@ void main() {
     expect(await repo.get('nema'), isNull);
   });
 
-  test('backfill stays closed by default without outbox writes', () async {
-    await repo.create(recipe('a'));
-    await clearOutbox();
-    final matcher = MatchingFoodMatcher(
-      const FoodIdentity(
-        id: 'food-kupus',
-        slug: 'kupus',
-        name: 'Kupus',
-        category: 'voće i povrće',
-        baseUnit: FoodBaseUnit.gram,
-      ),
-    );
+  test(
+    'backfill stays closed while rollout is off, no outbox writes',
+    () async {
+      repo = repoFor(scope, rollout: const RecipeLinkRollout());
+      await repo.create(recipe('a'));
+      await clearOutbox();
+      final matcher = MatchingFoodMatcher(
+        const FoodIdentity(
+          id: 'food-kupus',
+          slug: 'kupus',
+          name: 'Kupus',
+          category: 'voće i povrće',
+          baseUnit: FoodBaseUnit.gram,
+        ),
+      );
 
-    expect(await repo.backfillCatalogLinks(matcher), 0);
-    expect(matcher.calls, 0);
-    expect(await outbox(), isEmpty);
-    expect((await repo.get('a'))!.ingredients.single.link, isNull);
-  });
+      expect(await repo.backfillCatalogLinks(matcher), 0);
+      expect(matcher.calls, 0);
+      expect(await outbox(), isEmpty);
+      expect((await repo.get('a'))!.ingredients.single.link, isNull);
+    },
+  );
 
   test('backfill matches idempotently and preserves ingredient text', () async {
     await repo.create(recipe('a'));
@@ -119,13 +125,7 @@ void main() {
         baseUnit: FoodBaseUnit.gram,
       ),
     );
-    repo = repoFor(
-      scope,
-      rollout: const RecipeLinkRollout(
-        allDevicesAtCompatibleBuild: true,
-        oldOutboxesDrained: true,
-      ),
-    );
+    repo = repoFor(scope);
 
     expect(await repo.backfillCatalogLinks(matcher), 1);
     expect(await repo.backfillCatalogLinks(matcher), 0);
@@ -134,6 +134,86 @@ void main() {
     expect(ingredient.link?.foodId, 'food-kupus');
     expect(ingredient.link?.linkSource, LinkSource.matched);
     expect(await outbox(withIds: true), ['recipe:a:upsert']);
+  });
+
+  group('catalog links on save', () {
+    const kupus = FoodIdentity(
+      id: 'food-kupus',
+      slug: 'kupus',
+      name: 'Kupus',
+      category: 'voće i povrće',
+      baseUnit: FoodBaseUnit.gram,
+    );
+
+    test('new recipe gets a matched link, text unchanged', () async {
+      final matcher = MatchingFoodMatcher(kupus);
+      repo = repoFor(scope, catalogMatcher: () async => matcher);
+
+      await repo.create(recipe('a'));
+
+      final ingredient = (await repo.get('a'))!.ingredients.single;
+      expect(ingredient.name, 'kupus');
+      expect(ingredient.link?.foodId, 'food-kupus');
+      expect(ingredient.link?.matchedKey, 'kupus');
+      expect(ingredient.link?.linkSource, LinkSource.matched);
+      expect(await outbox(withIds: true), ['recipe:a:upsert']);
+    });
+
+    test('edited recipe links a newly added ingredient', () async {
+      repo = repoFor(scope);
+      await repo.create(recipe('a'));
+      final matcher = MatchingFoodMatcher(kupus);
+      repo = repoFor(scope, catalogMatcher: () async => matcher);
+
+      final current = (await repo.get('a'))!;
+      await repo.update(
+        current.copyWith(
+          ingredients: [
+            ...current.ingredients,
+            const Ingredient(name: 'kiseli kupus'),
+          ],
+        ),
+        kind: ChangeKind.manual,
+      );
+
+      final ingredients = (await repo.get('a'))!.ingredients;
+      expect(ingredients.map((i) => i.link?.matchedKey), [
+        'kupus',
+        'kiseli kupus',
+      ]);
+    });
+
+    test('intentionally removed link is not restored on save', () async {
+      final matcher = MatchingFoodMatcher(kupus);
+      repo = repoFor(scope, catalogMatcher: () async => matcher);
+      final unlinked = recipe('a')
+          .copyWith(ingredients: [const Ingredient(name: 'kupus').unlink()]);
+
+      await repo.create(unlinked);
+
+      final ingredient = (await repo.get('a'))!.ingredients.single;
+      expect(ingredient.link, isNull);
+      expect(matcher.calls, 0);
+    });
+
+    test('closed rollout or failing catalog never blocks saving', () async {
+      final matcher = MatchingFoodMatcher(kupus);
+      repo = repoFor(
+        scope,
+        rollout: const RecipeLinkRollout(),
+        catalogMatcher: () async => matcher,
+      );
+      await repo.create(recipe('a'));
+      expect((await repo.get('a'))!.ingredients.single.link, isNull);
+      expect(matcher.calls, 0);
+
+      repo = repoFor(
+        scope,
+        catalogMatcher: () async => throw Exception('catalog'),
+      );
+      await repo.create(recipe('b'));
+      expect((await repo.get('b'))!.ingredients.single.link, isNull);
+    });
   });
 
   test('ordinary recipe edit carries a still-valid catalog link', () async {

@@ -205,6 +205,12 @@ final Provider<SyncEngine?> syncEngineProvider = Provider<SyncEngine?>((ref) {
     afterPull: () async {
       await ref.read(cookingRepositoryProvider).reconcileCookedFlags();
       await favorites.dropStaleFavorites();
+      // Recepti (i oni stigli sa drugih uređaja) dobijaju veze ka katalogu
+      // posle svakog preuzimanja: novi aliasi stižu istim putem. Backfill je
+      // idempotentan i ne dira namerno uklonjene veze.
+      await ref
+          .read(recipeRepositoryProvider)
+          .backfillCatalogLinks(await engine.catalogMatcher());
     },
   );
   ref.onDispose(engine.stop);

@@ -19,6 +19,9 @@ import 'recipe_image_jobs.dart';
 import 'recipe_photo_store.dart';
 import 'shopping_repository.dart';
 
+/// Matcher za katalog namirnica aktivnog naloga, pozvan u trenutku čuvanja.
+typedef CatalogMatcherSource = Future<FoodMatcher> Function();
+
 /// Recepti i njihove prethodne verzije u lokalnoj bazi (kešu naloga).
 /// Čita samo recepte domaćinstva iz [AccountScope]; svaka izmena se u istoj
 /// transakciji upisuje i u red za slanje na server ([SyncedWriter]).
@@ -29,6 +32,7 @@ class RecipeRepository {
     required this._writer,
     required this._scope,
     this._recipeLinkRollout = recipeLinkRollout,
+    this._catalogMatcher,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
@@ -37,6 +41,7 @@ class RecipeRepository {
   final SyncedWriter _writer;
   final AccountScope _scope;
   final RecipeLinkRollout _recipeLinkRollout;
+  final CatalogMatcherSource? _catalogMatcher;
   final DateTime Function() _clock;
 
   static const _recipe = 'recipe';
@@ -80,40 +85,12 @@ class RecipeRepository {
     var linked = 0;
     for (final row in rows) {
       final ingredients = _ingredientsFromJson(row.ingredientsJson);
-      var changed = false;
-      final next = <Ingredient>[];
-      for (final ingredient in ingredients) {
-        final key = ingredientKey(ingredient.name);
-        if (ingredient.link != null || ingredient.unlinkedKey == key) {
-          next.add(ingredient);
-          continue;
-        }
-        final result = await matcher.findByName(
-          originalText: ingredient.name,
-          scope: FoodLookupScope(householdId: _scope.householdId),
-        );
-        if (result case Matched(:final food)) {
-          next.add(
-            Ingredient(
-              name: ingredient.name,
-              quantity: ingredient.quantity,
-              unit: ingredient.unit,
-              category: ingredient.category,
-              note: ingredient.note,
-              link: IngredientLink(
-                foodId: food.id,
-                matchedKey: key,
-                linkSource: LinkSource.matched,
-              ),
-              unlinkedKey: ingredient.unlinkedKey,
-            ),
-          );
-          changed = true;
-        } else {
-          next.add(ingredient);
-        }
-      }
-      if (!changed) continue;
+      final next = await _withCatalogLinks(
+        ingredients,
+        matcher,
+        FoodLookupScope(householdId: _scope.householdId),
+      );
+      if (next == null) continue;
       final encoded = jsonEncode([for (final i in next) i.toJson()]);
       final applied = await _db.transaction(() async {
         final updated =
@@ -142,9 +119,85 @@ class RecipeRepository {
     return linked;
   }
 
+  /// Sastojci sa dodatim nedvosmislenim vezama ka katalogu, ili null kad
+  /// nijedna veza nije dodata. Postojeća veza i namerno uklonjena veza
+  /// ([Ingredient.unlinkedKey]) ostaju; tekst sastojka se ne menja.
+  static Future<List<Ingredient>?> _withCatalogLinks(
+    List<Ingredient> ingredients,
+    FoodMatcher matcher,
+    FoodLookupScope scope,
+  ) async {
+    var changed = false;
+    final next = <Ingredient>[];
+    for (final ingredient in ingredients) {
+      final key = ingredientKey(ingredient.name);
+      if (ingredient.link != null || ingredient.unlinkedKey == key) {
+        next.add(ingredient);
+        continue;
+      }
+      final result = await matcher.findByName(
+        originalText: ingredient.name,
+        scope: scope,
+      );
+      if (result case Matched(:final food)) {
+        next.add(
+          Ingredient(
+            name: ingredient.name,
+            quantity: ingredient.quantity,
+            unit: ingredient.unit,
+            category: ingredient.category,
+            note: ingredient.note,
+            link: IngredientLink(
+              foodId: food.id,
+              matchedKey: key,
+              linkSource: LinkSource.matched,
+            ),
+            unlinkedKey: ingredient.unlinkedKey,
+          ),
+        );
+        changed = true;
+      } else {
+        next.add(ingredient);
+      }
+    }
+    return changed ? next : null;
+  }
+
+  /// Matcher za čuvanje recepta; null kad su veze isključene ili katalog
+  /// nije dostupan. Greška kataloga nikad ne sprečava čuvanje recepta.
+  Future<FoodMatcher?> _matcherForSave() async {
+    final source = _catalogMatcher;
+    if (!_recipeLinkRollout.enabled || source == null) return null;
+    try {
+      return await source();
+    } on Exception {
+      return null;
+    }
+  }
+
+  Future<List<Ingredient>> _linkedForSave(
+    List<Ingredient> ingredients,
+    FoodMatcher? matcher,
+  ) async {
+    if (matcher == null) return ingredients;
+    return await _withCatalogLinks(
+          ingredients,
+          matcher,
+          FoodLookupScope(householdId: _scope.householdId),
+        ) ??
+        ingredients;
+  }
+
   /// Čuva nov recept. Slika koja stiže sa receptom je slika korisnika.
   /// AI recept bez slike ulazi u lokalni red za AI sliku (TRELLO-130).
-  Future<void> create(Recipe recipe) => _db.transaction(() async {
+  /// Sastojci dobijaju nedvosmislene veze ka katalogu kad su veze uključene.
+  Future<void> create(Recipe recipe) async {
+    final matcher = await _matcherForSave();
+    final ingredients = await _linkedForSave(recipe.ingredients, matcher);
+    return _create(recipe.copyWith(ingredients: ingredients));
+  }
+
+  Future<void> _create(Recipe recipe) => _db.transaction(() async {
     final saved = recipe.imagePath != null && recipe.imageSource == null
         ? recipe.copyWith(imageSource: RecipeImageSource.user)
         : recipe;
@@ -193,7 +246,8 @@ class RecipeRepository {
         await _writer.upsert(_recipe, id);
       });
 
-  /// Menja recept i čuva prethodno stanje kao verziju.
+  /// Menja recept i čuva prethodno stanje kao verziju. Novi sastojci dobijaju
+  /// nedvosmislene veze ka katalogu kad su veze uključene.
   ///
   /// Oznake se uzimaju iz baze u trenutku čuvanja, ne iz [next]: forma i
   /// AI predlog nose oznake od trenutka kad su otvoreni, a one su se možda
@@ -205,37 +259,45 @@ class RecipeRepository {
     required ChangeKind kind,
     String? instruction,
     String? changedBy,
-  }) => _db.transaction(() async {
-    final current = await get(next.id);
-    if (current == null) throw StateError('Recept ${next.id} ne postoji');
-    final aiMayLabel =
-        kind == ChangeKind.ai &&
-        !current.labels.isUserSet &&
-        !next.labels.isEmpty;
-    final labels = aiMayLabel ? next.labels : current.labels;
-    // Nova slika iz izmene je uvek korisnikova (AI sliku upisuje samo
-    // [attachAiImage]); inače izvor slike ostaje.
-    final newPhoto =
-        next.imagePath != null && next.imagePath != current.imagePath;
-    final imageSource = newPhoto ? RecipeImageSource.user : current.imageSource;
-    await _addVersion(current, kind, instruction, changedBy);
-    await _replace(
-      _withImageSource(
-        next.copyWith(
-          labels: labels,
-          imageDescription: current.imageDescription,
-          ingredients: carryIngredientLinks(
-            from: current.ingredients,
-            to: next.ingredients,
+  }) async {
+    final matcher = await _matcherForSave();
+    return _db.transaction(() async {
+      final current = await get(next.id);
+      if (current == null) throw StateError('Recept ${next.id} ne postoji');
+      final aiMayLabel =
+          kind == ChangeKind.ai &&
+          !current.labels.isUserSet &&
+          !next.labels.isEmpty;
+      final labels = aiMayLabel ? next.labels : current.labels;
+      // Nova slika iz izmene je uvek korisnikova (AI sliku upisuje samo
+      // [attachAiImage]); inače izvor slike ostaje.
+      final newPhoto =
+          next.imagePath != null && next.imagePath != current.imagePath;
+      final imageSource = newPhoto
+          ? RecipeImageSource.user
+          : current.imageSource;
+      await _addVersion(current, kind, instruction, changedBy);
+      await _replace(
+        _withImageSource(
+          next.copyWith(
+            labels: labels,
+            imageDescription: current.imageDescription,
+            ingredients: await _linkedForSave(
+              carryIngredientLinks(
+                from: current.ingredients,
+                to: next.ingredients,
+              ),
+              matcher,
+            ),
           ),
+          imageSource,
         ),
-        imageSource,
-      ),
-    );
-    if (next.imagePath case final p? when p != current.imagePath) {
-      await _writer.photoUpload(p);
-    }
-  });
+      );
+      if (next.imagePath case final p? when p != current.imagePath) {
+        await _writer.photoUpload(p);
+      }
+    });
+  }
 
   /// Oznake koje je korisnik izabrao na receptu. Nisu nova verzija recepta.
   Future<void> setLabels(String id, RecipeLabels labels) => _db.transaction(
