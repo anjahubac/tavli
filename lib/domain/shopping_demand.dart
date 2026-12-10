@@ -96,6 +96,7 @@ class DemandSource {
     this.kitchenMeasures = false,
     this.visibleFoods = const {},
     this.factors = const {},
+    this.exactSupplyGroups = const {},
   });
 
   final String id;
@@ -111,6 +112,10 @@ class DemandSource {
   /// A linked amount in another dimension than the food's base unit is
   /// converted with them; without a usable factor it stays in its own group.
   final Map<String, FoodConversionFactors> factors;
+
+  /// A confirmed supply in the original unit group takes precedence over
+  /// converting the demand. Allocations retain the stock's original unit.
+  final Set<(String, String)> exactSupplyGroups;
 
   /// Ne uključivati u sačuvanim izvorima bez kompatibilnog zapisa konverzije.
   final bool kitchenMeasures;
@@ -163,14 +168,19 @@ List<DemandLine> demandFor(DemandSource source) {
         : null;
     final q = i.quantity;
     final known = q != null && q.isFinite && q >= 0;
-    final converted = known && linkedFood != null
+    final ingredient = ingredientKey(linkedFood?.name ?? i.name);
+    final exactSupply = source.exactSupplyGroups.contains((
+      ingredient,
+      unit.group,
+    ));
+    final converted = known && linkedFood != null && !exactSupply
         ? _toFoodBase(i, linkedFood, unit, source)
         : null;
     final key = (
       sourceId: source.id,
       // A verified link groups by the catalog name, so differently worded
       // ingredients merge and still meet pantry stock and items keyed by name.
-      ingredient: ingredientKey(linkedFood?.name ?? i.name),
+      ingredient: ingredient,
       unitGroup: converted?.unit.group ?? (known ? unit.group : unknownGroup),
     );
     final micros = converted != null

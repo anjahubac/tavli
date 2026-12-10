@@ -284,6 +284,7 @@ mixin _ShoppingSources on _ShoppingBase {
     Map<String, MealPlanEntryRow> entries, {
     required CatalogStatus catalogStatus,
     required bool hasContributions,
+    required Set<(String, String)> exactSupplyGroups,
   }) async {
     final entry = entries[s.planEntryId];
     final json = s.planEntryId == null
@@ -341,6 +342,7 @@ mixin _ShoppingSources on _ShoppingBase {
         ingredients: snapshot.ingredients,
         visibleFoods: visibleFoods,
         factors: factors,
+        exactSupplyGroups: exactSupplyGroups,
       ),
     );
   }
