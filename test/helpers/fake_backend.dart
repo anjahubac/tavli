@@ -814,6 +814,24 @@ class FakeSyncRemote implements SyncRemote {
   }
 
   @override
+  Future<bool> updateRecipeLinks(
+    String id,
+    String householdId,
+    List<Object?> previous,
+    List<Object?> next,
+  ) async {
+    final current = await fetchRecipe(id, householdId);
+    if (current == null ||
+        jsonEncode(current['ingredients']) != jsonEncode(previous)) {
+      return false;
+    }
+    server.table('recipes')[id]!
+      ..['ingredients'] = jsonDecode(jsonEncode(next))
+      ..['updated_at'] = server._now();
+    return true;
+  }
+
+  @override
   Future<List<Map<String, Object?>>> fetchSince(
     String table, {
     required int limit,

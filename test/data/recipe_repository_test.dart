@@ -106,7 +106,13 @@ void main() {
         ),
       );
 
-      expect(await repo.backfillCatalogLinks(matcher), 0);
+      expect(
+        await repo.backfillCatalogLinks(
+          matcher,
+          persist: (_, _, _) async => throw StateError('rollout is closed'),
+        ),
+        0,
+      );
       expect(matcher.calls, 0);
       expect(await outbox(), isEmpty);
       expect((await repo.get('a'))!.ingredients.single.link, isNull);
@@ -127,14 +133,61 @@ void main() {
     );
     repo = repoFor(scope);
 
-    expect(await repo.backfillCatalogLinks(matcher), 1);
-    expect(await repo.backfillCatalogLinks(matcher), 0);
+    var patches = 0;
+    Future<bool> persist(
+      String id,
+      List<Object?> old,
+      List<Object?> next,
+    ) async {
+      expect(id, 'a');
+      expect(old.single, isNot(contains('foodId')));
+      expect(next.single, containsPair('foodId', 'food-kupus'));
+      patches++;
+      return true;
+    }
+
+    expect(await repo.backfillCatalogLinks(matcher, persist: persist), 1);
+    expect(await repo.backfillCatalogLinks(matcher, persist: persist), 0);
     final ingredient = (await repo.get('a'))!.ingredients.single;
     expect(ingredient.name, 'kupus');
     expect(ingredient.link?.foodId, 'food-kupus');
     expect(ingredient.link?.linkSource, LinkSource.matched);
-    expect(await outbox(withIds: true), ['recipe:a:upsert']);
+    expect(patches, 1);
+    expect(await outbox(), isEmpty);
   });
+
+  test(
+    'backfill skips pending edits and leaves a rejected patch unchanged',
+    () async {
+      await repo.create(recipe('a'));
+      final matcher = MatchingFoodMatcher(
+        const FoodIdentity(
+          id: 'food-kupus',
+          slug: 'kupus',
+          name: 'Kupus',
+          category: 'voće i povrće',
+          baseUnit: FoodBaseUnit.gram,
+        ),
+      );
+      var calls = 0;
+      Future<bool> persist(
+        String id,
+        List<Object?> old,
+        List<Object?> next,
+      ) async {
+        calls++;
+        return false;
+      }
+
+      expect(await repo.backfillCatalogLinks(matcher, persist: persist), 0);
+      expect(calls, 0);
+      await clearOutbox();
+      expect(await repo.backfillCatalogLinks(matcher, persist: persist), 0);
+      expect(calls, 1);
+      expect((await repo.get('a'))!.ingredients.single.link, isNull);
+      expect(await outbox(), isEmpty);
+    },
+  );
 
   group('catalog links on save', () {
     const kupus = FoodIdentity(

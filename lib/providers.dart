@@ -210,7 +210,11 @@ final Provider<SyncEngine?> syncEngineProvider = Provider<SyncEngine?>((ref) {
       // idempotentan i ne dira namerno uklonjene veze.
       await ref
           .read(recipeRepositoryProvider)
-          .backfillCatalogLinks(await engine.catalogMatcher());
+          .backfillCatalogLinks(
+            await engine.catalogMatcher(catalogJustPulled: true),
+            persist: (id, previous, next) =>
+                remote.updateRecipeLinks(id, scope.householdId, previous, next),
+          );
     },
   );
   ref.onDispose(engine.stop);
