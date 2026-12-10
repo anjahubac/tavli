@@ -122,6 +122,15 @@ the AI gateway) and `microphone` (voice recipe drafting, spec 027, through the
 sideload command above produce an unsigned package. Pass `--store` only when
 building the Store submission.
 
+### Icons
+
+`logo_path` in `msix_config` points to `windows/runner/resources/msix_logo.png`
+(the Tavli app icon, 1024×1024 with a transparent background). The `msix` tool
+generates every tile and Store logo in the package from it; without it the
+package ships Flutter's default tiles and certification fails (On Device
+Tiles). `windows/runner/resources/app_icon.ico` is the same icon for the
+executable, window and taskbar. Replace both when the app icon changes.
+
 ### Versioning
 
 `msix_version` is the `major.minor.patch` of `version` in `pubspec.yaml`
