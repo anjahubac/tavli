@@ -92,15 +92,22 @@ mixin _ShoppingItems on _ShoppingBase {
   }
 
   /// Brza ručna stavka u listi; usklađivanje je nikad ne menja.
+  ///
+  /// [foodId] je namirnica koju je korisnik izabrao iz kataloga. Čuva se
+  /// samo ako je namirnica i dalje aktivna i vidljiva domaćinstvu; inače
+  /// stavka ostaje običan tekst. Ukucan tekst nikad ne dobija vezu, ni kad se
+  /// poklapa sa nazivom iz kataloga.
   Future<String> addManual(
     String listId,
     String name, {
     double? quantity,
     String? unit,
     String category = 'ostalo',
+    String? foodId,
   }) => _db.transaction(() async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) throw ArgumentError.value(name, 'name', 'Prazno ime');
+    final food = foodId == null ? null : await _visibleFood(foodId);
     final id = newId();
     await _db
         .into(_db.shoppingItems)
@@ -114,11 +121,26 @@ mixin _ShoppingItems on _ShoppingBase {
             category: category,
             isManual: const Value(true),
             householdId: Value(_scope.householdId),
+            foodId: Value(food?.id),
           ),
         );
     await _writer.upsert(_shoppingItem, id);
     return id;
   });
+
+  Future<FoodIdentity?> _visibleFood(String foodId) async {
+    final account = await (_db.select(
+      _db.accounts,
+    )..where((t) => t.userId.equals(_scope.userId))).getSingleOrNull();
+    final status =
+        CatalogStatus.values.asNameMap()[account?.catalogStatus] ??
+        CatalogStatus.failed;
+    return _catalogReader.visibleFoodById(
+      FoodLookupScope(householdId: _scope.householdId),
+      foodId,
+      status: status,
+    );
+  }
 
   /// Rezolucija liste i dodavanje su jedna transakcija. Sync može da
   /// zameni lokalni ID liste dok je ekran otvoren.
@@ -128,6 +150,7 @@ mixin _ShoppingItems on _ShoppingBase {
     double? quantity,
     String? unit,
     String category = 'ostalo',
+    String? foodId,
   }) => _db.transaction(() async {
     return addManual(
       await resolveList(),
@@ -135,6 +158,7 @@ mixin _ShoppingItems on _ShoppingBase {
       quantity: quantity,
       unit: unit,
       category: category,
+      foodId: foodId,
     );
   });
 

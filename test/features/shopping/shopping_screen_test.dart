@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tavli/account/auth_controller.dart';
@@ -128,6 +130,17 @@ Future<void> tapIn(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
+}
+
+/// Dodaje ručnu stavku kroz polje i prozor „Dodaj stavku“ (bez kataloga
+/// ukucan tekst ide kao nova stavka, bez količine).
+Future<void> addManualItem(WidgetTester tester, String name) async {
+  await tester.enterText(find.byType(TextField), name);
+  await tester.testTextInput.receiveAction(TextInputAction.done);
+  await tester.pumpAndSettle();
+  await tester.testTextInput.receiveAction(TextInputAction.done);
+  await tester.pumpAndSettle();
+  await tapIn(tester, find.text('Dodaj u nabavku'));
 }
 
 void main() {
@@ -452,9 +465,7 @@ void main() {
 
   testTavli('ručna stavka: brzo dodavanje i brisanje', (tester) async {
     await pumpShopping(tester);
-    await tester.enterText(find.byType(TextField), 'Deterdžent');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
+    await addManualItem(tester, 'Deterdžent');
     expect(find.text('OSTALO'), findsOneWidget);
     expect(find.text('Deterdžent'), findsOneWidget);
 
@@ -486,9 +497,7 @@ void main() {
         expect(find.text('Kupljeno · 1'), findsNothing);
       }
 
-      await tester.enterText(find.byType(TextField), 'Deterdžent');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
+      await addManualItem(tester, 'Deterdžent');
       await tapIn(
         tester,
         find.descendant(
@@ -619,6 +628,59 @@ void main() {
       },
     );
   }
+
+  testTavli('ručna stavka iz kataloga se sabira sa istom stavkom iz recepta', (
+    tester,
+  ) async {
+    await pumpShopping(
+      tester,
+      setup: (db) async {
+        await seedRecipeOnly(db);
+        final now = DateTime.utc(2026, 12, 10);
+        await db
+            .update(db.accounts)
+            .write(const AccountsCompanion(catalogStatus: Value('available')));
+        await db
+            .into(db.foods)
+            .insert(
+              FoodsCompanion.insert(
+                id: 'food-mleko',
+                slug: 'mleko',
+                name: 'Mleko',
+                category: 'mlečni proizvodi i jaja',
+                baseUnit: 'milliliter',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+      },
+    );
+    expect(find.text('500 ml'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'mle');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    // Katalog nudi Mleko, a ono je već u nabavci.
+    expect(find.text('Već u nabavci'), findsOneWidget);
+    await tapIn(tester, find.text('Mleko'));
+    expect(find.text('Već u nabavci: 500 ml'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '1');
+    await tester.pumpAndSettle();
+    await tapIn(tester, find.text('l').last);
+    await tapIn(tester, find.text('Dodaj u nabavku'));
+
+    // Jedan red sa zbirom; u bazi su dve stavke, ručna sa vezom.
+    expect(find.text('1,5 l'), findsOneWidget);
+    expect(find.text('mleko'), findsOneWidget);
+    final app = tester.element(find.byType(ShoppingItemsList));
+    final db = ProviderScope.containerOf(app).read(databaseProvider);
+    final items = [
+      for (final i in await db.select(db.shoppingItems).get())
+        if (i.name.toLowerCase() == 'mleko') i,
+    ];
+    expect(items, hasLength(2));
+    expect(items.singleWhere((i) => i.isManual).foodId, 'food-mleko');
+  });
 
   testTavli('po receptu bez plana: pripreme i njihove stavke; uklanjanje '
       'pripreme čuva kupljeno', (tester) async {

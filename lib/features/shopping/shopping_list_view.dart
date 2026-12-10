@@ -7,13 +7,16 @@ import 'package:tavli_ui/tavli_ui.dart';
 import '../../ai/ai_units.dart' show canonicalUnit;
 import '../../app/animations/all_bought.dart';
 import '../../data/database.dart';
+import '../../data/shopping_models.dart';
+import '../../data/shopping_totals.dart';
 import '../../domain/meal_plan.dart';
 import '../../domain/recipe.dart';
 import '../../domain/recipe_format.dart';
+import '../../domain/shopping_demand.dart' show displayAmount;
 import '../../domain/shopping_source.dart';
-import '../../domain/shopping_sync.dart' show ingredientKey;
 import '../../providers.dart';
 import '../planning/plan_format.dart';
+import 'add_shopping_item_sheet.dart';
 import 'shopping_frame.dart';
 import 'shopping_providers.dart';
 
@@ -188,31 +191,63 @@ class _ShoppingItemsListState extends ConsumerState<ShoppingItemsList> {
       showTavliMessageOn(messenger, 'Prebačeno u ostavu: $n');
     }
 
+    // Stavke istog naziva (npr. ručna „pavlaka“ i pavlaka iz recepata) su
+    // jedan red sa zbirom; redovi u bazi ostaju odvojeni.
+    final byId = {for (final i in items) i.id: i};
+    final openGroups = shoppingTotalsOf(open);
+    final boughtGroups = shoppingTotalsOf(bought);
+    List<ShoppingItemRow> rowsOf(PlanTotal t) => [
+      for (final id in t.itemIds) ?byId[id],
+    ];
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final withDetail = hasShoppingDetail(context, constraints);
         // Izabrana stavka, inače prva otvorena (kao na platnu).
-        ShoppingItemRow? selected;
+        PlanTotal? selected;
         if (withDetail) {
-          for (final i in items) {
-            if (i.id == _selectedId) selected = i;
+          for (final t in [...openGroups, ...boughtGroups]) {
+            if (t.itemIds.contains(_selectedId)) selected = t;
           }
-          selected ??= open.firstOrNull ?? bought.firstOrNull;
+          selected ??= openGroups.firstOrNull ?? boughtGroups.firstOrNull;
+        }
+        final selectedBought =
+            selected != null && boughtGroups.contains(selected);
+
+        Widget row(PlanTotal t) {
+          final rows = rowsOf(t);
+          final isSelected = selected == t;
+          final onSelect = withDetail
+              ? () => setState(() => _selectedId = t.itemIds.first)
+              : null;
+          final unknownPantry =
+              !rows.first.isBought &&
+              widget.unknownPantrySupply.contains(t.ingredient);
+          if (rows.length == 1) {
+            final i = rows.single;
+            return ShoppingItemTile(
+              item: i,
+              resolveList: widget.listId,
+              received: received.contains(i.id),
+              hasUnknownPantrySupply: unknownPantry,
+              selected: isSelected,
+              onSelect: onSelect,
+            );
+          }
+          return ShoppingItemGroupTile(
+            total: t,
+            items: rows,
+            resolveList: widget.listId,
+            received: rows.every((i) => received.contains(i.id)),
+            hasUnknownPantrySupply: unknownPantry,
+            selected: isSelected,
+            onSelect: onSelect,
+          );
         }
 
-        Widget row(ShoppingItemRow i) => ShoppingItemTile(
-          item: i,
-          resolveList: widget.listId,
-          received: received.contains(i.id),
-          hasUnknownPantrySupply:
-              !i.isBought &&
-              widget.unknownPantrySupply.contains(ingredientKey(i.name)),
-          selected: selected?.id == i.id,
-          onSelect: withDetail
-              ? () => setState(() => _selectedId = i.id)
-              : null,
-        );
-
+        final selectedRows = selected == null
+            ? const <ShoppingItemRow>[]
+            : rowsOf(selected);
         return ShoppingFrame(
           mode: widget.mode,
           filters: widget.filters,
@@ -222,24 +257,29 @@ class _ShoppingItemsListState extends ConsumerState<ShoppingItemsList> {
           detail: selected == null
               ? null
               : ShoppingItemDetail(
-                  key: ValueKey(selected.id),
-                  name: selected.name,
-                  amount: amountLabel(
-                    selected.quantity,
-                    selected.unit,
-                    approximate: selected.approximate,
-                  ),
-                  ids: selected.isManual ? const [] : [selected.id],
-                  bought: selected.isBought,
+                  key: ValueKey(selected.itemIds.join()),
+                  name: groupName(selectedRows),
+                  amount: selectedRows.length == 1
+                      ? amountLabel(
+                          selectedRows.single.quantity,
+                          selectedRows.single.unit,
+                          approximate: selectedRows.single.approximate,
+                        )
+                      : groupAmountLabel(selected, bought: selectedBought),
+                  ids: [
+                    for (final i in selectedRows)
+                      if (!i.isManual) i.id,
+                  ],
+                  bought: selectedBought,
                 ),
           children: [
             ...widget.header,
-            QuickAddField(listId: widget.listId),
+            QuickAddField(listId: widget.listId, items: items),
             const SizedBox(height: TavliSpacing.small),
             ...groupedRows(
-              open: open,
-              bought: bought,
-              category: (i) => i.category,
+              open: openGroups,
+              bought: boughtGroups,
+              category: (t) => t.category,
               row: row,
               emptyText: widget.emptyText,
               allBoughtText: 'Sve je kupljeno.',
@@ -306,6 +346,7 @@ class ShoppingItemTile extends ConsumerWidget {
             quantity: item.quantity,
             unit: item.unit,
             category: item.category,
+            foodId: item.foodId,
           ),
         ),
       );
@@ -351,11 +392,145 @@ class ShoppingItemTile extends ConsumerWidget {
   }
 }
 
-/// Polje za brzo dodavanje ručne stavke.
+/// Naziv grupe: kako ga zovu stavke iz recepata, a tek onda ručna stavka.
+String groupName(List<ShoppingItemRow> items) =>
+    (items.where((i) => !i.isManual).firstOrNull ?? items.first).name;
+
+/// Zbir grupe za prikaz („300 g“, „~250 ml“); null kad nema poznate
+/// količine.
+String? groupAmountLabel(PlanTotal t, {required bool bought}) {
+  final micros = bought ? t.boughtMicros : t.openMicros;
+  if (micros == 0) return null;
+  final a = displayAmount(micros, t.baseUnit);
+  return amountLabel(
+    a.quantity,
+    a.unit,
+    approximate: bought ? t.boughtApproximate : t.openApproximate,
+  );
+}
+
+/// Više stavki istog naziva u listi (npr. ručna „pavlaka“ i pavlaka iz
+/// recepata) kao jedan red sa zbirom. Dodir štiklira sve; „Obriši“ briše
+/// samo ručno dodate, a stavke iz recepata ostaju.
+class ShoppingItemGroupTile extends ConsumerWidget {
+  const ShoppingItemGroupTile({
+    super.key,
+    required this.total,
+    required this.items,
+    required this.resolveList,
+    this.received = false,
+    this.hasUnknownPantrySupply = false,
+    this.selected = false,
+    this.onSelect,
+  });
+
+  final PlanTotal total;
+  final List<ShoppingItemRow> items;
+  final Future<String> Function() resolveList;
+  final bool received;
+  final bool hasUnknownPantrySupply;
+  final bool selected;
+  final VoidCallback? onSelect;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bought = items.first.isBought;
+    final amount = groupAmountLabel(total, bought: bought);
+    final fromRecipes = [
+      for (final i in items)
+        if (!i.isManual) i,
+    ];
+    final manual = [
+      for (final i in items)
+        if (i.isManual && !i.isBought) i,
+    ];
+    final detail = [
+      if (amount != null)
+        amount
+      else if (fromRecipes.isNotEmpty && !bought)
+        quantityReviewNote,
+      if (received) 'U ostavi',
+    ].join(' · ');
+    final ids = [for (final i in items) i.id];
+    final name = groupName(items);
+    void toggle() =>
+        unawaited(setBought(context, ref, ids, name, bought: !bought));
+    Future<void> delete() async {
+      final messenger = ScaffoldMessenger.of(context);
+      final repo = ref.read(shoppingRepositoryProvider);
+      for (final i in manual) {
+        await repo.deleteManual(i.id);
+      }
+      showTavliMessageOn(
+        messenger,
+        fromRecipes.isEmpty
+            ? 'Obrisano: $name'
+            : 'Obrisano ručno dodato: $name',
+        actionLabel: 'Vrati',
+        onAction: () => unawaited(() async {
+          for (final i in manual) {
+            await repo.addManualToList(
+              resolveList,
+              i.name,
+              quantity: i.quantity,
+              unit: i.unit,
+              category: i.category,
+              foodId: i.foodId,
+            );
+          }
+        }()),
+      );
+    }
+
+    final showSources = fromRecipes.isEmpty || onSelect != null
+        ? null
+        : () => unawaited(showItemSources(context, ref, fromRecipes.first));
+    final deleteLabel = fromRecipes.isEmpty ? 'Obriši' : 'Obriši ručno dodato';
+    return TavliContextMenu(
+      actions: [
+        if (showSources != null)
+          TavliMenuAction('Za koje obroke', onSelected: showSources),
+        if (manual.isNotEmpty)
+          TavliMenuAction(
+            deleteLabel,
+            isDestructive: true,
+            onSelected: () => unawaited(delete()),
+          ),
+      ],
+      child: TavliCheckRow(
+        title: name,
+        subtitle: shoppingQuantityNote(
+          amount != null && !bought ? total.baseUnit : null,
+          unknownPantry: hasUnknownPantrySupply,
+        ),
+        detail: detail.isEmpty ? null : detail,
+        checked: bought,
+        onChanged: received ? null : (_) => toggle(),
+        onSelect: onSelect,
+        selected: selected,
+        onLongPress: showSources,
+        longPressLabel: showSources == null ? null : 'Za koje obroke',
+        trailing: fromRecipes.isEmpty && manual.isNotEmpty
+            ? TavliIconButton(
+                glyph: TavliIcons.delete,
+                semanticLabel: 'Obriši',
+                onPressed: () => unawaited(delete()),
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+/// Polje „Dodaj stavku“ (kao na platnu). Upisan tekst i dugme otvaraju
+/// pretragu kataloga sa tim tekstom; tamo se bira namirnica ili tekst.
 class QuickAddField extends ConsumerStatefulWidget {
-  const QuickAddField({super.key, required this.listId});
+  const QuickAddField({super.key, required this.listId, required this.items});
 
   final Future<String> Function() listId;
+
+  /// Stavke liste, za oznaku „Već u nabavci“.
+  final List<ShoppingItemRow> items;
 
   @override
   ConsumerState<QuickAddField> createState() => _QuickAddFieldState();
@@ -371,11 +546,14 @@ class _QuickAddFieldState extends ConsumerState<QuickAddField> {
   }
 
   Future<void> _add() async {
-    final name = _controller.text.trim();
-    if (name.isEmpty) return;
+    final query = _controller.text.trim();
     _controller.clear();
-    final repo = ref.read(shoppingRepositoryProvider);
-    await repo.addManualToList(widget.listId, name);
+    await showAddShoppingItemSheet(
+      context,
+      listId: widget.listId,
+      items: widget.items,
+      query: query,
+    );
   }
 
   @override

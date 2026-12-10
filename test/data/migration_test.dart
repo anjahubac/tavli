@@ -309,6 +309,42 @@ void main() {
     expect((await db.select(db.foodFactorCache).getSingle()).value, 50);
   });
 
+  test(
+    'v16 to v17 adds the food link and keeps existing items unlinked',
+    () async {
+      final db = AppDatabase(
+        NativeDatabase.memory(
+          setup: (raw) {
+            raw.execute(
+              'CREATE TABLE shopping_items (id TEXT PRIMARY KEY NOT NULL, '
+              'list_id TEXT NOT NULL, name TEXT NOT NULL, quantity REAL, '
+              'unit TEXT, category TEXT NOT NULL, '
+              'is_bought INTEGER NOT NULL DEFAULT 0, '
+              'is_manual INTEGER NOT NULL DEFAULT 0, '
+              "from_recipe_ids_json TEXT NOT NULL DEFAULT '[]', "
+              'household_id TEXT, purchase_provenance_json TEXT, '
+              'approximate INTEGER NOT NULL DEFAULT 0)',
+            );
+            raw.execute(
+              'INSERT INTO shopping_items (id, list_id, name, category) '
+              "VALUES ('i1', 'l1', 'pavlaka', 'ostalo')",
+            );
+            raw.execute('PRAGMA user_version = 16');
+          },
+        ),
+      );
+      addTearDown(db.close);
+
+      final item = await db.select(db.shoppingItems).getSingle();
+      expect(item.name, 'pavlaka');
+      expect(item.foodId, isNull);
+      await db
+          .update(db.shoppingItems)
+          .write(const ShoppingItemsCompanion(foodId: Value('food-1')));
+      expect((await db.select(db.shoppingItems).getSingle()).foodId, 'food-1');
+    },
+  );
+
   test('v7 to v9 keeps the latest rating and creates both caches', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
@@ -563,7 +599,7 @@ void main() {
     final db = AppDatabase(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 16);
+    expect(db.schemaVersion, 17);
 
     final recipes = await db.select(db.recipes).get();
     expect(recipes.map((r) => r.id), unorderedEquals(['r1', 'r2']));

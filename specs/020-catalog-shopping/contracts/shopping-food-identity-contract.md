@@ -135,6 +135,16 @@ and manual rows needs Dev 4's acceptance before the UI task starts.
 
 ### Manual catalog addition
 
+**Decision (Dev 4, 2026-12-10):** the Shopping screen adds a manual item
+through the same catalog search sheet as the pantry. A manual item and a recipe
+item with the same name are shown as one row with a summed amount (the same
+name-key grouping as the whole-plan view); both rows stay in the database. A
+catalog pick additionally stores `food_id`. This replaces the earlier proposal
+that typed text must never join a catalog group: typed text still stores no
+`food_id`, but it is displayed with the same-named group. Server side, a
+`food_id` that is withdrawn, foreign or unknown is cleared instead of rejected,
+so a queued write can never block sync.
+
 The catalog picker is scoped to shared foods plus foods owned by the active
 household, using the existing cached catalog. Selecting a result stores its
 `foodId` and the user's entered amount/unit. Typing text and saving without
