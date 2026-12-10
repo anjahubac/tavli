@@ -107,7 +107,7 @@ function fixture(opts: {
   };
 }
 
-Deno.test("cela knjiga: ready, chunkovi nose stranicu i indeks, jedan embed po stranici", async () => {
+Deno.test("cela knjiga: ready, chunkovi nose stranicu i indeks, jedan embed za malu knjigu", async () => {
   const f = fixture();
   const r = await processBook(f.deps, "b1");
   assertEquals(r, { status: "ready", nextPage: 4 });
@@ -122,7 +122,40 @@ Deno.test("cela knjiga: ready, chunkovi nose stranicu i indeks, jedan embed po s
       x.householdId === HH && x.embedding.length === EMBEDDING_DIMENSIONS
     ),
   );
-  assertEquals(f.calls().embedCalls, 3);
+  assertEquals(f.calls().embedCalls, 1);
+});
+
+Deno.test("knjiga od 300 strana: stranice se spajaju u pakete do 100 chunkova", async () => {
+  // ~1.600 znakova po strani daje 2 chunka; 600 chunkova = 6 poziva, ne 300.
+  const page = "Sastojci i priprema recepta. ".repeat(55);
+  const f = fixture({ pages: new Array(300).fill(page) });
+  const sizes: number[] = [];
+  const embed = f.deps.embed;
+  f.deps.embed = async (texts, userId) => {
+    sizes.push(texts.length);
+    return await embed(texts, userId);
+  };
+  const r = await processBook(f.deps, "b1");
+  assertEquals(r, { status: "ready", nextPage: 301 });
+  assertEquals(f.rows.length, 600);
+  assertEquals(f.calls().embedCalls, 6);
+  assert(sizes.every((n) => n <= 100));
+  assertEquals(
+    new Set(f.rows.map((x) => `${x.page}:${x.chunkIndex}`)).size,
+    600,
+  );
+  assertEquals(f.rows.filter((x) => x.page === 300).length, 2);
+});
+
+Deno.test("pad paketa: nastavak kreće od prve strane tog paketa, bez duplikata", async () => {
+  const page = "Sastojci i priprema recepta. ".repeat(55);
+  const f = fixture({ pages: new Array(120).fill(page), embedFailAtCall: 2 });
+  const first = await processBook(f.deps, "b1");
+  assertEquals(first, { status: "partial", nextPage: 51 });
+  assertEquals(f.rows.length, 100);
+  const second = await processBook(f.deps, "b1");
+  assertEquals(second, { status: "ready", nextPage: 121 });
+  assertEquals(f.rows.length, 240);
 });
 
 Deno.test("promenjen embedding model briše stare chunkove i obrađuje knjigu ponovo", async () => {
@@ -138,18 +171,18 @@ Deno.test("promenjen embedding model briše stare chunkove i obrađuje knjigu po
   assertEquals(r, { status: "ready", nextPage: 4 });
   assertEquals(f.book.embeddingModel, "gemini-embedding-001");
   assertEquals(f.book.pages, 3);
-  assertEquals(f.calls().embedCalls, 3);
+  assertEquals(f.calls().embedCalls, 1);
 });
 
 Deno.test("prekid usred obrade: partial, upisano ostaje, nastavak ne duplira", async () => {
   const f = fixture({ embedFailAtCall: 2 });
-  const first = await processBook(f.deps, "b1");
+  const first = await processBook(f.deps, "b1", { batchChunks: 1 });
   assertEquals(first, { status: "partial", nextPage: 2 });
   assertEquals(f.book.status, "processing");
   assertEquals(f.book.errorCode, "embed_failed");
   assertEquals(f.rows.length, 1);
 
-  const second = await processBook(f.deps, "b1");
+  const second = await processBook(f.deps, "b1", { batchChunks: 1 });
   assertEquals(second, { status: "ready", nextPage: 4 });
   assertEquals(f.rows.length, 3);
   assertEquals(new Set(f.rows.map((x) => `${x.page}:${x.chunkIndex}`)).size, 3);
@@ -222,7 +255,10 @@ Deno.test("pogrešna dimenzija vektora: failed embed_invalid, ništa se ne upisu
 
 Deno.test("vremenski budžet: posle isteka vraća partial, sledeći poziv nastavlja", async () => {
   const f = fixture({ clockStep: 1000 });
-  const first = await processBook(f.deps, "b1", { budgetMs: 1500 });
+  const first = await processBook(f.deps, "b1", {
+    budgetMs: 1500,
+    batchChunks: 1,
+  });
   assertEquals(first.status, "partial");
   assertEquals(first.nextPage, 3);
   const second = await processBook(f.deps, "b1", { budgetMs: 1_000_000 });
@@ -245,7 +281,10 @@ Deno.test("već gotova ili nepostojeća knjiga: nema preuzimanja ni troška", as
 
 Deno.test("prazna stranica napreduje brojač bez poziva embeddinga", async () => {
   const f = fixture({ pages: ["Prva", "   ", "Treca"] });
-  assertEquals((await processBook(f.deps, "b1")).status, "ready");
+  assertEquals(
+    (await processBook(f.deps, "b1", { batchChunks: 1 })).status,
+    "ready",
+  );
   assertEquals(f.rows.map((x) => x.page), [1, 3]);
   assertEquals(f.calls().embedCalls, 2);
 });
