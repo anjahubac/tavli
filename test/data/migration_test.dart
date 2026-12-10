@@ -189,9 +189,9 @@ void main() {
     expect((await db.select(db.foods).getSingle()).allergenCodes, 'milk');
   });
 
-  test('v14 to v15 adds the recipe source note; a repeated step does not '
+  test('v14 to v16 adds the recipe source note; a repeated step does not '
       'fail', () async {
-    final directory = await Directory.systemTemp.createTemp('tavli-v15-');
+    final directory = await Directory.systemTemp.createTemp('tavli-v16-');
     addTearDown(() => directory.delete(recursive: true));
     final file = File('${directory.path}/cache.sqlite');
     final first = AppDatabase(NativeDatabase(file));
@@ -215,6 +215,46 @@ void main() {
     addTearDown(again.close);
     expect((await again.select(again.recipes).get()).single.title, 'Pasulj');
   });
+
+  test(
+    'v15 to v16 adds the source note without touching conversion data',
+    () async {
+      final db = AppDatabase(
+        NativeDatabase.memory(
+          setup: (raw) {
+            raw.execute(
+              'CREATE TABLE recipes (id TEXT PRIMARY KEY, title TEXT NOT NULL, '
+              'servings INTEGER NOT NULL, prep_minutes INTEGER, source TEXT NOT NULL, '
+              'ingredients_json TEXT NOT NULL, steps_json TEXT NOT NULL, '
+              'image_path TEXT, answered_by TEXT, created_at INTEGER NOT NULL, '
+              'updated_at INTEGER NOT NULL, household_id TEXT, meal_types_json TEXT, '
+              'weight TEXT, dish_kind TEXT, labels_source TEXT, '
+              'image_description TEXT, image_source TEXT)',
+            );
+            raw.execute(
+              'INSERT INTO recipes (id, title, servings, source, ingredients_json, '
+              'steps_json, created_at, updated_at) VALUES '
+              "('r1', 'Pasulj', 4, 'manual', '[]', '[]', 1, 2)",
+            );
+            raw.execute('CREATE TABLE food_factor_cache (id TEXT, value REAL)');
+            raw.execute("INSERT INTO food_factor_cache VALUES ('f1', 50)");
+            raw.execute('PRAGMA user_version = 15');
+          },
+        ),
+      );
+      addTearDown(db.close);
+
+      await db
+          .update(db.recipes)
+          .write(const RecipesCompanion(sourceNote: Value('Kuvar, str. 12')));
+      final recipe = await db.select(db.recipes).getSingle();
+      expect((recipe.title, recipe.sourceNote), ('Pasulj', 'Kuvar, str. 12'));
+      final factor = await db
+          .customSelect('SELECT value FROM food_factor_cache')
+          .getSingle();
+      expect(factor.read<double>('value'), 50);
+    },
+  );
 
   test('v7 to v9 keeps the latest rating and creates both caches', () async {
     final db = AppDatabase(
@@ -470,7 +510,7 @@ void main() {
     final db = AppDatabase(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 15);
+    expect(db.schemaVersion, 16);
 
     final recipes = await db.select(db.recipes).get();
     expect(recipes.map((r) => r.id), unorderedEquals(['r1', 'r2']));

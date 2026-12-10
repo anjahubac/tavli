@@ -511,7 +511,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
   final String? imageDescription;
   final String? imageSource;
 
-  /// Odakle je recept, npr. knjiga i strana (v15); null = nepoznato.
+  /// Odakle je recept, npr. knjiga i strana (v16); null = nepoznato.
   final String? sourceNote;
   const RecipeRow({
     required this.id,

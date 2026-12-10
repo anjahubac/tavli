@@ -38,7 +38,7 @@ class Recipes extends Table {
   TextColumn get imageDescription => text().nullable()();
   TextColumn get imageSource => text().nullable()();
 
-  /// Odakle je recept, npr. knjiga i strana (v15); null = nepoznato.
+  /// Odakle je recept, npr. knjiga i strana (v16); null = nepoznato.
   TextColumn get sourceNote => text().nullable()();
 
   @override
@@ -599,7 +599,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -629,11 +629,12 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 13) await transaction(() => _migrateToFoodNutrition(m));
       if (from < 14) await transaction(() => _migrateToFoodAllergens(m));
-      if (from < 15) await transaction(() => _migrateToRecipeSourceNote(m));
+      // Verzija 15 je rezervisana za faktore konverzije iz #218.
+      if (from < 16) await transaction(() => _migrateToRecipeSourceNote(m));
     },
   );
 
-  /// v15: napomena o izvoru recepta (npr. knjiga i strana). Samo dodaje;
+  /// v16: napomena o izvoru recepta (npr. knjiga i strana). Samo dodaje;
   /// ponovljen korak ne pada.
   Future<void> _migrateToRecipeSourceNote(Migrator m) async {
     final hasRecipes = await customSelect(
