@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tavli/domain/food_conversion.dart';
 import 'package:tavli/domain/food_matcher.dart';
 import 'package:tavli/domain/recipe.dart';
 import 'package:tavli/domain/shopping_demand.dart';
@@ -11,6 +12,7 @@ DemandSource source(
   int servings = 2,
   bool kitchenMeasures = false,
   Map<String, FoodIdentity> visibleFoods = const {},
+  Map<String, FoodConversionFactors> factors = const {},
 }) => DemandSource(
   id: id,
   baseServings: baseServings,
@@ -18,6 +20,7 @@ DemandSource source(
   ingredients: ingredients,
   kitchenMeasures: kitchenMeasures,
   visibleFoods: visibleFoods,
+  factors: factors,
 );
 
 void main() {
@@ -401,6 +404,168 @@ void main() {
       expect(displayAmount(toMicros(750), 'ml'), (quantity: 750.0, unit: 'ml'));
       expect(displayAmount(toMicros(2000), 'ml'), (quantity: 2.0, unit: 'l'));
       expect(displayAmount(toMicros(3), 'kom'), (quantity: 3.0, unit: 'kom'));
+    });
+  });
+
+  group('pretvaranje po namirnici', () {
+    const egg = FoodIdentity(
+      id: 'food-egg',
+      slug: 'jaje',
+      name: 'jaje',
+      category: 'mlečni proizvodi i jaja',
+      baseUnit: FoodBaseUnit.piece,
+    );
+    const flour = FoodIdentity(
+      id: 'food-flour',
+      slug: 'brasno',
+      name: 'brašno',
+      category: 'suvi proizvodi',
+      baseUnit: FoodBaseUnit.gram,
+    );
+    const eggFactors = FoodConversionFactors(pieceWeightG: 50);
+
+    Ingredient linked(
+      String name,
+      FoodIdentity food,
+      double? quantity,
+      String? unit,
+    ) => Ingredient(
+      name: name,
+      quantity: quantity,
+      unit: unit,
+      link: IngredientLink(
+        foodId: food.id,
+        matchedKey: ingredientKey(name),
+        linkSource: LinkSource.confirmed,
+      ),
+    );
+
+    test('„2 jaja“ i „100 g jaja“ daju jedan zbir sa ~', () {
+      final lines = demandFor(
+        source(
+          'meal',
+          [linked('jaja', egg, 2, 'kom'), linked('jaje', egg, 100, 'g')],
+          visibleFoods: {egg.id: egg},
+          factors: {egg.id: eggFactors},
+        ),
+      );
+
+      expect(lines, hasLength(1));
+      expect(lines.single.key.unitGroup, 'count:kom');
+      expect(lines.single.baseUnit, 'kom');
+      expect(lines.single.micros, toMicros(4));
+      expect(lines.single.approximate, isTrue);
+    });
+
+    test('isti zbir i iz dva izvora, u spisku', () {
+      final needs = summarize([
+        ...demandFor(
+          source(
+            'a',
+            [linked('jaja', egg, 2, 'kom')],
+            visibleFoods: {egg.id: egg},
+            factors: {egg.id: eggFactors},
+          ),
+        ),
+        ...demandFor(
+          source(
+            'b',
+            [linked('jaja', egg, 100, 'g')],
+            visibleFoods: {egg.id: egg},
+            factors: {egg.id: eggFactors},
+          ),
+        ),
+      ]);
+
+      expect(needs, hasLength(1));
+      expect(needs.single.micros, toMicros(4));
+      expect(needs.single.approximate, isTrue);
+    });
+
+    test('bez faktora ostaje odvojeno, bez izmišljenog zbira', () {
+      final lines = demandFor(
+        source(
+          'meal',
+          [linked('jaja', egg, 2, 'kom'), linked('jaje', egg, 100, 'g')],
+          visibleFoods: {egg.id: egg},
+        ),
+      );
+
+      expect(lines.map((l) => l.key.unitGroup), ['count:kom', 'mass']);
+      expect(lines.map((l) => l.micros), [toMicros(2), toMicros(100)]);
+      expect(lines.every((l) => !l.approximate), isTrue);
+    });
+
+    test('ista dimenzija ostaje tačna, bez ~ i bez faktora', () {
+      final lines = demandFor(
+        source(
+          'meal',
+          [
+            linked('brašno', flour, 0.5, 'kg'),
+            linked('brašno', flour, 200, 'g'),
+          ],
+          visibleFoods: {flour.id: flour},
+          factors: {flour.id: const FoodConversionFactors(densityGPerMl: 0.53)},
+        ),
+      );
+
+      expect(lines.single.micros, toMicros(700));
+      expect(lines.single.approximate, isFalse);
+    });
+
+    test('zapremina u grame po gustini, posle skaliranja porcija', () {
+      final lines = demandFor(
+        source(
+          'meal',
+          [
+            linked('brašno', flour, 250, 'ml'),
+            linked('brašno', flour, 100, 'g'),
+          ],
+          servings: 3,
+          visibleFoods: {flour.id: flour},
+          factors: {flour.id: const FoodConversionFactors(densityGPerMl: 0.6)},
+        ),
+      );
+
+      // 250 ml × 3/2 × 0,6 g/ml = 225 g, plus 100 g × 3/2 = 150 g.
+      expect(lines.single.micros, toMicros(375));
+      expect(lines.single.approximate, isTrue);
+    });
+
+    test('nepovezan sastojak se ne pretvara ni sa faktorom', () {
+      final lines = demandFor(
+        source(
+          'meal',
+          [
+            linked('jaja', egg, 2, 'kom'),
+            const Ingredient(name: 'jaje', quantity: 100, unit: 'g'),
+          ],
+          visibleFoods: {egg.id: egg},
+          factors: {egg.id: eggFactors},
+        ),
+      );
+
+      expect(lines, hasLength(2));
+    });
+
+    test('prstohvat i nepoznata količina se ne pretvaraju', () {
+      final lines = demandFor(
+        source(
+          'meal',
+          [
+            linked('jaja', egg, 1, 'prstohvat'),
+            linked('jaje', egg, null, null),
+          ],
+          visibleFoods: {egg.id: egg},
+          factors: {egg.id: eggFactors},
+        ),
+      );
+
+      expect(lines.map((l) => l.key.unitGroup), [
+        'unit:prstohvat',
+        unknownGroup,
+      ]);
+      expect(lines.every((l) => !l.approximate), isTrue);
     });
   });
 }

@@ -8,6 +8,7 @@ ShoppingItemRow item(
   double? quantity,
   String unit, {
   bool bought = false,
+  bool approximate = false,
 }) => ShoppingItemRow(
   id: id,
   listId: 'week',
@@ -18,6 +19,7 @@ ShoppingItemRow item(
   isBought: bought,
   isManual: false,
   fromRecipeIdsJson: '[]',
+  approximate: approximate,
 );
 
 void main() {
@@ -70,5 +72,16 @@ void main() {
     expect(total.hasUnknown, isTrue);
     expect(total.openMicros, 0);
     expect(total.openApproximate, isFalse);
+  });
+
+  test('stavka sa faktorom namirnice nosi ~ u zbiru', () {
+    final total = shoppingTotalsOf([
+      item('a', 4, 'kom', approximate: true),
+      item('b', 2, 'kom', bought: true),
+    ]).single;
+
+    expect(total.openMicros, toMicros(4));
+    expect(total.openApproximate, isTrue);
+    expect(total.boughtApproximate, isFalse);
   });
 }

@@ -1,0 +1,23 @@
+food_name,food_id,kind,value,source,source_ref,usda_portion,evidence,decision
+jaje,8ed18f4e-68ae-583e-a0d1-66d415feefb4,piece_weight_g,50,"USDA FoodData Central, SR Legacy 2018-04",FDC 171287,1 large,verified (myfooddata FDC 171287 wt1),approved
+crni luk,b5c4f5b5-25fa-5270-8b04-f7f5eaa087e2,piece_weight_g,110,"USDA FoodData Central, SR Legacy 2018-04",FDC 170000,"1 medium (2-1/2"" dia)",search snippet,approved
+beli luk,988ce800-1d6d-5d1a-a191-a0e40f7ee8c5,piece_weight_g,3,"USDA FoodData Central, SR Legacy 2018-04",FDC 169230,1 clove,to check,approved
+krompir,40df5dc3-1a6e-5e97-81ae-152124959466,piece_weight_g,213,"USDA FoodData Central, SR Legacy 2018-04",FDC 170026,"1 potato medium (2-1/4"" to 3-1/4"" dia)",search snippet,approved
+paradajz,108ec118-6af4-51d4-803d-b6bd596f2e20,piece_weight_g,123,"USDA FoodData Central, SR Legacy 2018-04",FDC 170457,"1 medium whole (2-3/5"" dia)",to check,approved
+šargarepa,fedf9a8b-1c2c-5991-9b09-190594d176bd,piece_weight_g,61,"USDA FoodData Central, SR Legacy 2018-04",FDC 170393,1 medium,search snippet,approved
+paprika,5196d39d-59bd-5ba7-9759-42edeadfa575,piece_weight_g,119,"USDA FoodData Central, SR Legacy 2018-04",FDC 170108,"1 medium (approx 2-3/4"" long, 2-1/2"" dia)",verified (myfooddata FDC 170108 wt5),approved
+limun,5926f883-d257-5abf-a489-af08224b3ee2,piece_weight_g,58,"USDA FoodData Central, SR Legacy 2018-04",FDC 167746,"1 fruit (2-1/8"" dia)",to check,approved
+jabuka,680c06cb-6c59-51e8-8c86-d89ed273fa98,piece_weight_g,182,"USDA FoodData Central, SR Legacy 2018-04",FDC 171688,"1 medium (3"" dia)",to check,approved
+banana,5818c391-1656-5393-9f7e-2a324a5b86f2,piece_weight_g,118,"USDA FoodData Central, SR Legacy 2018-04",FDC 173944,"1 medium (7"" to 7-7/8"" long)",to check,approved
+brašno t-400,7189303e-69a7-57ad-83b4-cfd5525514c5,density_g_per_ml,0.5283,"USDA FoodData Central, SR Legacy 2018-04",FDC 168894,1 cup = 125 g,verified (myfooddata FDC 168894 wt1),approved
+brašno t-500,b1ac6018-4b32-51c0-ab8c-8e407e142952,density_g_per_ml,0.5283,"USDA FoodData Central, SR Legacy 2018-04",FDC 168894,1 cup = 125 g,verified (myfooddata FDC 168894 wt1),approved
+šećer,4ca2b665-84f0-5aa6-9164-6b7facfa6de2,density_g_per_ml,0.8454,"USDA FoodData Central, SR Legacy 2018-04",FDC 169655,1 cup = 200 g,to check,approved
+so,3ff61186-c944-5e06-8e16-8ab7bb2ec4c1,density_g_per_ml,1.2173,"USDA FoodData Central, SR Legacy 2018-04",FDC 173468,1 tsp = 6 g,to check,approved
+mleko,6aca4737-79a6-57aa-8c02-e6c7d0848613,density_g_per_ml,1.0313,"USDA FoodData Central, SR Legacy 2018-04",FDC 171265,1 cup = 244 g,to check,approved
+jogurt,74729959-e1bc-5107-aef8-3c328e4b0b03,density_g_per_ml,1.0356,"USDA FoodData Central, SR Legacy 2018-04",FDC 171284,1 cup (8 fl oz) = 245 g,to check,approved
+kisela pavlaka,585c0272-121f-5eb4-8cab-f0e27fb7bc19,density_g_per_ml,0.9722,"USDA FoodData Central, SR Legacy 2018-04",FDC 171257,1 cup = 230 g,to check,approved
+maslac,341d8189-828a-53f9-a26e-822e8d146f15,density_g_per_ml,0.9595,"USDA FoodData Central, SR Legacy 2018-04",FDC 173410,1 cup = 227 g,to check,approved
+pirinač,65655e3c-f38c-56f8-a6fe-6c99d6981034,density_g_per_ml,0.7819,"USDA FoodData Central, SR Legacy 2018-04",FDC 168877,1 cup = 185 g,to check,approved
+med,2a94de76-73aa-5300-83fe-5fd204e326d7,density_g_per_ml,1.4202,"USDA FoodData Central, SR Legacy 2018-04",FDC 169640,1 tbsp = 21 g,verified (myfooddata FDC 169640 wt2),approved
+ulje,c213e070-52c1-5aa2-950b-5812986df1e3,density_g_per_ml,0.9197,"USDA FoodData Central, SR Legacy 2018-04",FDC 171025,1 tbsp = 13.6 g,to check,approved
+maslinovo ulje,1991f05a-d20d-50d2-bc2e-b9c0a10aac35,density_g_per_ml,0.913,"USDA FoodData Central, SR Legacy 2018-04",FDC 171413,1 tbsp = 13.5 g,to check,approved

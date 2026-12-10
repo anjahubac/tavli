@@ -60,7 +60,8 @@ mixin _ShoppingReconcile on _ShoppingBase {
             prev.name == line.name &&
             prev.category == line.category &&
             prev.baseUnit == line.baseUnit &&
-            prev.notesJson == notes) {
+            prev.notesJson == notes &&
+            prev.approximate == line.approximate) {
           continue;
         }
         final row = ShoppingContributionsCompanion(
@@ -75,6 +76,7 @@ mixin _ShoppingReconcile on _ShoppingBase {
           name: Value(line.name),
           category: Value(line.category),
           notesJson: Value(notes),
+          approximate: Value(line.approximate),
         );
         await _db.into(_db.shoppingContributions).insertOnConflictUpdate(row);
         contributions[row.id.value] = await (_db.select(
@@ -376,6 +378,7 @@ mixin _ShoppingReconcile on _ShoppingBase {
         unit: Value(group == unknownGroup ? null : amount?.unit),
         category: Value(cs.first.category),
         fromRecipeIdsJson: Value(jsonEncode(recipeIds)),
+        approximate: Value(total != null && open.any((c) => c.approximate)),
       );
       String itemId;
       if (current == null) {
@@ -396,7 +399,8 @@ mixin _ShoppingReconcile on _ShoppingBase {
             current.quantity != row.quantity.value ||
             current.unit != row.unit.value ||
             current.category != row.category.value ||
-            current.fromRecipeIdsJson != row.fromRecipeIdsJson.value) {
+            current.fromRecipeIdsJson != row.fromRecipeIdsJson.value ||
+            current.approximate != row.approximate.value) {
           await (_db.update(
             _db.shoppingItems,
           )..where((t) => t.id.equals(itemId))).write(row);

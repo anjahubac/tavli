@@ -107,3 +107,27 @@ integration must use the next coordinated Drift/server migration after the
 currently open catalog migration PR, and must retain the mixed-client rollout
 gate. This ordering avoids reusing the Drift schema version already claimed by
 PR #137.
+
+## Implementation status (2026-12-10)
+
+- Server: `food_conversion_factors` holds reviewed shared factors only.
+  Clients read them and never write them. `household_id` exists but must stay
+  null until household overrides get their ownership, access and departure
+  tests. A corrected value is a new revision; the previous one is withdrawn.
+  `shopping_items.approximate` and `shopping_contributions.approximate` carry
+  the "~" mark to every device in the household.
+- Client: Drift v15 caches the factors (`FoodFactorCache`). They download
+  after the catalog. A server without the table leaves the catalog available
+  and the factors empty.
+- Shopping: a linked ingredient whose unit is in another dimension than its
+  food's base unit is converted to the base after portion scaling. It then
+  shares the base group with pantry stock and other lines of the same food.
+  Same-dimension amounts keep the exact path. Without a usable factor the
+  line stays in its own group, as before. This only applies while
+  `RecipeLinkRollout` is open.
+- Values: `research/conversion-factor-proposals.csv` lists USDA
+  household-measure factors for 22 common foods. The owner approved them on
+  2026-12-10 and a seed migration loads them as reviewed shared revisions.
+- Not done yet: frozen conversion snapshots on approved demand (an open
+  source follows the current revision), household override UI, package
+  selection, and nutrition using factors.

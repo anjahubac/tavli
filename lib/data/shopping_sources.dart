@@ -325,6 +325,11 @@ mixin _ShoppingSources on _ShoppingBase {
       );
       if (food != null) visibleFoods[food.id] = food;
     }
+    final factors = await _catalogReader.conversionFactorsFor(
+      FoodLookupScope(householdId: _scope.householdId),
+      visibleFoods.keys,
+      status: catalogStatus,
+    );
     return demandFor(
       DemandSource(
         id: s.id,
@@ -335,6 +340,7 @@ mixin _ShoppingSources on _ShoppingBase {
         ),
         ingredients: snapshot.ingredients,
         visibleFoods: visibleFoods,
+        factors: factors,
       ),
     );
   }

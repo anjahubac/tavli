@@ -189,6 +189,51 @@ void main() {
     expect((await db.select(db.foods).getSingle()).allergenCodes, 'milk');
   });
 
+  test('v14 to v15 keeps foods and creates an empty factor cache', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute('''
+            CREATE TABLE foods (
+              id TEXT PRIMARY KEY NOT NULL, household_id TEXT,
+              slug TEXT NOT NULL, name TEXT NOT NULL, category TEXT NOT NULL,
+              base_unit TEXT NOT NULL, source TEXT, reviewed_at INTEGER,
+              withdrawn_at INTEGER, created_at INTEGER NOT NULL,
+              updated_at INTEGER NOT NULL
+            )
+          ''');
+          raw.execute('''
+            INSERT INTO foods
+              (id, slug, name, category, base_unit, created_at, updated_at)
+            VALUES ('food', 'jaje', 'Jaje', 'jaja', 'piece', 1, 1)
+          ''');
+          raw.execute('PRAGMA user_version = 14');
+        },
+      ),
+    );
+    addTearDown(db.close);
+
+    expect((await db.select(db.foods).getSingle()).name, 'Jaje');
+    expect(await db.select(db.foodFactorCache).get(), isEmpty);
+    await db
+        .into(db.foodFactorCache)
+        .insert(
+          FoodFactorCacheCompanion.insert(
+            id: 'f1',
+            foodId: 'food',
+            kind: 'piece_weight_g',
+            value: 50,
+            source: 'USDA FoodData Central',
+            sourceRef: 'FDC 171287',
+            revision: 1,
+            reviewedAt: DateTime.utc(2026, 12, 10),
+            createdAt: DateTime.utc(2026, 12, 10),
+            updatedAt: DateTime.utc(2026, 12, 10),
+          ),
+        );
+    expect((await db.select(db.foodFactorCache).getSingle()).value, 50);
+  });
+
   test('v7 to v9 keeps the latest rating and creates both caches', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
@@ -443,7 +488,7 @@ void main() {
     final db = AppDatabase(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 14);
+    expect(db.schemaVersion, 15);
 
     final recipes = await db.select(db.recipes).get();
     expect(recipes.map((r) => r.id), unorderedEquals(['r1', 'r2']));

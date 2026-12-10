@@ -247,4 +247,107 @@ void main() {
       unorderedEquals(['maslac domaći', 'putar']),
     );
   });
+
+  group('conversion factors', () {
+    Future<void> egg() => db
+        .into(db.foods)
+        .insert(
+          FoodsCompanion.insert(
+            id: 'egg',
+            slug: 'jaje',
+            name: 'jaje',
+            category: 'mlečni proizvodi i jaja',
+            baseUnit: 'piece',
+            createdAt: _now,
+            updatedAt: _now,
+          ),
+        );
+
+    Future<void> pieceWeight(
+      String id,
+      double grams, {
+      int revision = 1,
+      DateTime? withdrawnAt,
+    }) => db
+        .into(db.foodFactorCache)
+        .insert(
+          FoodFactorCacheCompanion.insert(
+            id: id,
+            foodId: 'egg',
+            kind: 'piece_weight_g',
+            value: grams,
+            source: 'test',
+            sourceRef: 'test',
+            revision: revision,
+            reviewedAt: _now,
+            withdrawnAt: Value(withdrawnAt),
+            createdAt: _now,
+            updatedAt: _now,
+          ),
+        );
+
+    Ingredient eggs(String name, double quantity, String unit) => Ingredient(
+      name: name,
+      quantity: quantity,
+      unit: unit,
+      link: IngredientLink(
+        foodId: 'egg',
+        matchedKey: ingredientKey(name),
+        linkSource: LinkSource.confirmed,
+      ),
+    );
+
+    Future<void> prepare() => repository.addRecipePreparation(
+      snapshot: RecipeSnapshot(
+        title: 'Palačinke',
+        baseServings: 2,
+        ingredients: [eggs('jaja', 2, 'kom'), eggs('jaje', 100, 'g')],
+      ),
+      servings: 2,
+      originKey: 'test-recipe',
+    );
+
+    test('"2 jaja" and "100 g jaja" become one approximate item', () async {
+      await catalogStatus(CatalogStatus.available);
+      await egg();
+      await pieceWeight('old', 60, withdrawnAt: _now);
+      await pieceWeight('current', 50, revision: 2);
+
+      await prepare();
+
+      final item = (await db.select(db.shoppingItems).get()).single;
+      expect(item.name, 'jaje');
+      expect(item.quantity, 4);
+      expect(item.unit, 'kom');
+      expect(item.approximate, isTrue);
+      final contribution =
+          (await db.select(db.shoppingContributions).get()).single;
+      expect(contribution.unitGroup, 'count:kom');
+      expect(contribution.approximate, isTrue);
+    });
+
+    test('without a factor the amounts stay separate and exact', () async {
+      await catalogStatus(CatalogStatus.available);
+      await egg();
+
+      await prepare();
+
+      final items = await db.select(db.shoppingItems).get();
+      expect(
+        items.map((i) => (i.quantity, i.unit)),
+        unorderedEquals([(2.0, 'kom'), (100.0, 'g')]),
+      );
+      expect(items.every((i) => !i.approximate), isTrue);
+    });
+
+    test('factors are not read while the catalog is unreadable', () async {
+      await catalogStatus(CatalogStatus.failed);
+      await egg();
+      await pieceWeight('current', 50);
+
+      await prepare();
+
+      expect(await db.select(db.shoppingItems).get(), hasLength(2));
+    });
+  });
 }
