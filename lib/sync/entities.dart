@@ -120,6 +120,7 @@ class RecipeEntity extends SyncEntity<$RecipesTable, RecipeRow> {
     'labels_source': r.labelsSource,
     'image_description': r.imageDescription,
     'image_source': r.imageSource,
+    'source_note': r.sourceNote,
   };
 
   @override
@@ -145,6 +146,7 @@ class RecipeEntity extends SyncEntity<$RecipesTable, RecipeRow> {
     labelsSource: Value(j['labels_source'] as String?),
     imageDescription: Value(j['image_description'] as String?),
     imageSource: Value(j['image_source'] as String?),
+    sourceNote: Value(j['source_note'] as String?),
   );
 }
 

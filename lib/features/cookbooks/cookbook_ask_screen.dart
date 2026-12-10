@@ -5,10 +5,16 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tavli_ui/tavli_ui.dart';
 
+import '../../ai/ai_models.dart';
+import '../../ai/recipe_ai.dart';
 import '../../domain/cookbook.dart';
+import '../../domain/recipe.dart';
+import '../../providers.dart';
 import '../recipes/ai_preview.dart';
 import '../recipes/recipe_form_screen.dart' show RecipeDraft;
+import '../recipes/recipe_providers.dart';
 import '../recipes/recipe_view.dart';
+import '../settings/ai_error_text.dart';
 import 'cookbook_errors.dart';
 import 'cookbook_providers.dart';
 
@@ -28,6 +34,22 @@ class _CookbookAskScreenState extends ConsumerState<CookbookAskScreen> {
   String? _error;
   CookbookAnswer? _answer;
 
+  /// Pitanje na koje je stigao [_answer]; AI ga koristi za naziv recepta.
+  String? _answeredQuestion;
+
+  /// Recept izvučen iz odgovora, pre čuvanja.
+  Recipe? _recipe;
+  bool _extracting = false;
+  bool _saving = false;
+  String? _extractError;
+
+  /// AI nije našao ceo recept u odgovoru; nudi se ručni unos.
+  bool _notARecipe = false;
+
+  /// Raste sa svakim izvlačenjem; odgovor prekinutog se odbacuje.
+  int _request = 0;
+  AICancellation? _cancelToken;
+
   @override
   void initState() {
     super.initState();
@@ -36,6 +58,7 @@ class _CookbookAskScreenState extends ConsumerState<CookbookAskScreen> {
 
   @override
   void dispose() {
+    _cancelToken?.cancel();
     _question.dispose();
     super.dispose();
   }
@@ -44,6 +67,7 @@ class _CookbookAskScreenState extends ConsumerState<CookbookAskScreen> {
     final repo = ref.read(cookbookRepositoryProvider);
     final question = _question.text.trim();
     if (repo == null || question.isEmpty || _busy) return;
+    _cancelExtract();
     setState(() {
       _busy = true;
       _error = null;
@@ -51,7 +75,12 @@ class _CookbookAskScreenState extends ConsumerState<CookbookAskScreen> {
     });
     try {
       final answer = await repo.ask(question, bookId: _bookId);
-      if (mounted) setState(() => _answer = answer);
+      if (mounted) {
+        setState(() {
+          _answer = answer;
+          _answeredQuestion = question;
+        });
+      }
     } on Exception catch (e) {
       if (mounted) setState(() => _error = cookbookFailureText(e));
     } finally {
@@ -59,15 +88,74 @@ class _CookbookAskScreenState extends ConsumerState<CookbookAskScreen> {
     }
   }
 
-  void _saveAsRecipe(CookbookAnswer answer) {
+  /// AI izvlači naziv, sastojke, korake i oznake iz odgovora; knjiga i
+  /// strana idu u posebno polje recepta. Čuva se tek posle pregleda.
+  Future<void> _extract(CookbookAnswer answer) async {
+    if (_extracting) return;
+    final request = ++_request;
+    _cancelToken?.cancel();
+    final cancel = _cancelToken = AICancellation();
+    setState(() {
+      _extracting = true;
+      _extractError = null;
+      _notARecipe = false;
+      _recipe = null;
+    });
+    try {
+      final r = await ref
+          .read(recipeAIProvider)
+          .fromCookbookAnswer(
+            answer.content,
+            question: _answeredQuestion,
+            sourceNote: sourceSummary(bookSources(answer.sources)),
+            cancel: cancel,
+          );
+      if (!mounted || request != _request) return;
+      setState(() => _recipe = r.value);
+    } on Exception catch (e) {
+      if (!mounted || request != _request) return;
+      setState(() {
+        _notARecipe = e is NotARecipeException;
+        _extractError = _notARecipe
+            ? 'U ovom odgovoru nema celog recepta. Možeš ga uneti ručno.'
+            : aiErrorText(e);
+      });
+    } finally {
+      if (mounted && request == _request) setState(() => _extracting = false);
+    }
+  }
+
+  void _cancelExtract() {
+    _cancelToken?.cancel();
+    _request++;
+    _extracting = false;
+    _extractError = null;
+    _notARecipe = false;
+    _recipe = null;
+  }
+
+  /// Ručni unos sa odgovorom kao korakom; izvor ide u posebno polje.
+  void _enterManually(CookbookAnswer answer) {
     unawaited(
       context.push(
         '/recipes/new/manual',
         extra: RecipeDraft(
-          steps: [answer.content, 'Izvor: ${sourceSummary(answer.sources)}'],
+          steps: [answer.content],
+          sourceNote: sourceSummary(bookSources(answer.sources)),
         ),
       ),
     );
+  }
+
+  Future<void> _save(Recipe recipe) async {
+    setState(() => _saving = true);
+    final messenger = ScaffoldMessenger.of(context);
+    await ref.read(recipeRepositoryProvider).create(recipe);
+    if (!mounted) return;
+    context.go('/recipes/${recipe.id}');
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Recept je sačuvan.')));
   }
 
   @override
@@ -77,6 +165,19 @@ class _CookbookAskScreenState extends ConsumerState<CookbookAskScreen> {
         if (b.status == CookbookStatus.ready) b,
     ];
     final answer = _answer;
+    final recipe = _recipe;
+    if (recipe != null && answer != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Recept iz knjige')),
+        body: AiRecipePreview(
+          recipe: recipe,
+          saving: _saving,
+          onSave: () => _save(recipe),
+          onRetry: () => _extract(answer),
+          onDiscard: () => setState(_cancelExtract),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Pitanje o knjigama')),
       body: ReadableScroll(
@@ -129,12 +230,45 @@ class _CookbookAskScreenState extends ConsumerState<CookbookAskScreen> {
               ],
             ),
           if (answer != null)
-            _AnswerCard(answer: answer, onSave: _saveAsRecipe),
+            _AnswerCard(
+              answer: answer,
+              onSave: _extracting ? null : () => _extract(answer),
+            ),
+          if (_extracting) ...[
+            const SizedBox(height: 16),
+            AiBusy(
+              'Pravim recept iz odgovora…',
+              onCancel: () => setState(_cancelExtract),
+            ),
+          ],
+          if (_extractError case final error? when answer != null) ...[
+            const SizedBox(height: 16),
+            AiErrorBox(
+              error,
+              actions: [
+                if (!_notARecipe)
+                  TextButton(
+                    onPressed: () => _extract(answer),
+                    child: const Text('Pokušaj ponovo'),
+                  ),
+                TextButton(
+                  onPressed: () => _enterManually(answer),
+                  child: const Text('Unesi ručno'),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
   }
 }
+
+/// Izvori iz knjiga, bez sačuvanih recepata domaćinstva.
+List<CookbookSource> bookSources(List<CookbookSource> sources) => [
+  for (final s in sources)
+    if (s.recipeId == null) s,
+];
 
 /// „Velika kuvarica, str. 10, str. 31": stranice iste knjige idu zajedno.
 String sourceSummary(List<CookbookSource> sources) {
@@ -154,7 +288,9 @@ class _AnswerCard extends StatelessWidget {
   const _AnswerCard({required this.answer, required this.onSave});
 
   final CookbookAnswer answer;
-  final void Function(CookbookAnswer) onSave;
+
+  /// null dok AI pravi recept.
+  final VoidCallback? onSave;
 
   @override
   Widget build(BuildContext context) {
@@ -182,12 +318,15 @@ class _AnswerCard extends StatelessWidget {
                   Chip(label: Text('${s.title}, str. ${s.page}')),
               ],
             ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: () => onSave(answer),
-              icon: const Icon(Icons.bookmark_add_outlined),
-              label: const Text('Sačuvaj kao recept'),
-            ),
+            // Odgovor samo iz sačuvanih recepata se ne čuva ponovo.
+            if (bookSources(answer.sources).isNotEmpty) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: onSave,
+                icon: const Icon(Icons.bookmark_add_outlined),
+                label: const Text('Sačuvaj kao recept'),
+              ),
+            ],
           ],
         ),
       ),

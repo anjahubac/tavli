@@ -11,6 +11,45 @@ Recipe parse(Map<String, dynamic> json) => Recipe.fromAiJson(
 );
 
 void main() {
+  group('izvor recepta', () {
+    test(
+      'cleanSourceNote sažima razmake, prazno je null, dugo se skraćuje',
+      () {
+        expect(
+          cleanSourceNote('  Velika   kuvarica, str. 31 '),
+          'Velika kuvarica, str. 31',
+        );
+        expect(cleanSourceNote('   '), isNull);
+        expect(cleanSourceNote(null), isNull);
+        expect(cleanSourceNote(31), isNull);
+        expect(cleanSourceNote('a' * 400), hasLength(maxSourceNoteLength));
+      },
+    );
+
+    test('toJson -> fromJson čuva izvor; bez izvora nema ključa', () {
+      final r = Recipe(
+        id: 'r1',
+        title: 'Prebranac',
+        servings: 4,
+        ingredients: const [Ingredient(name: 'pasulj')],
+        source: RecipeSource.ai,
+        createdAt: DateTime.utc(2026, 12, 10),
+        sourceNote: 'Velika kuvarica, str. 31',
+      );
+      expect(
+        Recipe.fromJson(r.toJson()).sourceNote,
+        'Velika kuvarica, str. 31',
+      );
+      final plain = r.copyWith(title: 'X');
+      expect(plain.sourceNote, 'Velika kuvarica, str. 31');
+      final none = Recipe.fromJson({...r.toJson()}..remove('sourceNote'));
+      expect(none.sourceNote, isNull);
+      expect(none.toJson().containsKey('sourceNote'), isFalse);
+      // AI oblik (šalje se modelu) ne nosi izvor.
+      expect(r.toAiJson().containsKey('sourceNote'), isFalse);
+    });
+  });
+
   test('čita kompletan recept', () {
     final r = parse({
       'title': 'Sarma',

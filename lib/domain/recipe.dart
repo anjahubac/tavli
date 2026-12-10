@@ -176,6 +176,7 @@ class Recipe {
     this.labels = RecipeLabels.none,
     this.imageDescription,
     this.imageSource,
+    this.sourceNote,
   });
 
   final String id;
@@ -199,6 +200,11 @@ class Recipe {
 
   /// Ko je postavio [imagePath].
   final RecipeImageSource? imageSource;
+
+  /// Odakle je recept, npr. „Velika kuvarica, str. 31“ za recept sačuvan iz
+  /// odgovora nad kuvarskim knjigama. Postavlja se pri pravljenju; izmene i
+  /// verzije ga ne menjaju.
+  final String? sourceNote;
 
   /// AI recept bez slike za koji AI sme da napravi sliku.
   bool get wantsAiImage =>
@@ -262,6 +268,7 @@ class Recipe {
     RecipeLabels? labels,
     String? imageDescription,
     RecipeImageSource? imageSource,
+    String? sourceNote,
   }) => Recipe(
     id: id,
     title: title ?? this.title,
@@ -276,6 +283,7 @@ class Recipe {
     labels: labels ?? this.labels,
     imageDescription: imageDescription ?? this.imageDescription,
     imageSource: imageSource ?? this.imageSource,
+    sourceNote: sourceNote ?? this.sourceNote,
   );
 
   /// Ceo recept za čuvanje (npr. prethodne verzije u bazi).
@@ -288,6 +296,7 @@ class Recipe {
     'createdAt': createdAt.toUtc().toIso8601String(),
     'imageDescription': imageDescription,
     'imageSource': imageSource?.name,
+    if (sourceNote != null) 'sourceNote': sourceNote,
   };
 
   /// Čita oblik iz [toJson]. Baca [FormatException] na pokvaren zapis.
@@ -311,6 +320,7 @@ class Recipe {
           ? description.trim()
           : null,
       imageSource: RecipeImageSource.tryParse(json['imageSource']),
+      sourceNote: cleanSourceNote(json['sourceNote']),
     );
   }
 
@@ -322,6 +332,20 @@ class Recipe {
     'ingredients': [for (final i in ingredients) i.toJson()],
     'steps': steps,
   };
+}
+
+/// Najduža napomena o izvoru recepta (ista granica je na serveru).
+const maxSourceNoteLength = 300;
+
+/// Napomena o izvoru: tekst bez razmaka sa krajeva, skraćen na
+/// [maxSourceNoteLength]; prazno ili pogrešan tip postaje `null`.
+String? cleanSourceNote(Object? v) {
+  if (v is! String) return null;
+  final s = v.trim().replaceAll(RegExp(r'\s+'), ' ');
+  if (s.isEmpty) return null;
+  return s.length <= maxSourceNoteLength
+      ? s
+      : s.substring(0, maxSourceNoteLength).trimRight();
 }
 
 double? _parseQuantity(Object? v) {

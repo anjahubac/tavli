@@ -537,6 +537,31 @@ void main() {
     expect((await repo.get('a'))!.title, 'Treća');
   });
 
+  test('izvor recepta (knjiga, strana) ostaje kroz izmene i verzije', () async {
+    await repo.create(
+      recipe(
+        'a',
+        title: 'Prva',
+      ).copyWith(sourceNote: 'Velika kuvarica, str. 31'),
+    );
+    expect((await repo.get('a'))!.sourceNote, 'Velika kuvarica, str. 31');
+
+    // Forma i AI izmena ne nose izvor; ostaje iz baze.
+    await repo.update(recipe('a', title: 'Druga'), kind: ChangeKind.manual);
+    expect((await repo.get('a'))!.sourceNote, 'Velika kuvarica, str. 31');
+    now = now.add(const Duration(minutes: 1));
+    await repo.update(recipe('a', title: 'Treća'), kind: ChangeKind.ai);
+
+    await repo.undoLast('a');
+    expect((await repo.get('a'))!.title, 'Druga');
+    expect((await repo.get('a'))!.sourceNote, 'Velika kuvarica, str. 31');
+
+    final oldest = (await repo.watchVersions('a').first).last;
+    await repo.restore(oldest.id);
+    expect((await repo.get('a'))!.title, 'Prva');
+    expect((await repo.get('a'))!.sourceNote, 'Velika kuvarica, str. 31');
+  });
+
   test('brisanje uklanja recept, verzije i sliku', () async {
     final path = await photos.save(Uint8List.fromList([1]));
     await repo.create(recipe('a').copyWith(imagePath: path));
