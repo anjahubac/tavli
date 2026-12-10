@@ -189,6 +189,33 @@ void main() {
     expect((await db.select(db.foods).getSingle()).allergenCodes, 'milk');
   });
 
+  test('v14 to v15 adds the recipe source note; a repeated step does not '
+      'fail', () async {
+    final directory = await Directory.systemTemp.createTemp('tavli-v15-');
+    addTearDown(() => directory.delete(recursive: true));
+    final file = File('${directory.path}/cache.sqlite');
+    final first = AppDatabase(NativeDatabase(file));
+    await first.customStatement(
+      'INSERT INTO recipes (id, title, servings, source, ingredients_json, '
+      "steps_json, created_at, updated_at) VALUES ('r1', 'Pasulj', 4, "
+      "'manual', '[]', '[]', 1, 2)",
+    );
+    await first.customStatement('ALTER TABLE recipes DROP COLUMN source_note');
+    await first.customStatement('PRAGMA user_version = 14');
+    await first.close();
+
+    final upgraded = AppDatabase(NativeDatabase(file));
+    final row = (await upgraded.select(upgraded.recipes).get()).single;
+    expect(row.title, 'Pasulj');
+    expect(row.sourceNote, isNull);
+    await upgraded.customStatement('PRAGMA user_version = 14');
+    await upgraded.close();
+
+    final again = AppDatabase(NativeDatabase(file));
+    addTearDown(again.close);
+    expect((await again.select(again.recipes).get()).single.title, 'Pasulj');
+  });
+
   test('v7 to v9 keeps the latest rating and creates both caches', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
@@ -443,7 +470,7 @@ void main() {
     final db = AppDatabase(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 14);
+    expect(db.schemaVersion, 15);
 
     final recipes = await db.select(db.recipes).get();
     expect(recipes.map((r) => r.id), unorderedEquals(['r1', 'r2']));

@@ -13,6 +13,8 @@ export const tasks: ReadonlyMap<string, Kind> = new Map([
   ["recipe_summaries", "text"],
   ["recipe_image_description", "text"],
   ["pantry_from_photo", "vision"],
+  // Kuvari: recept iz odgovora nad knjigama domaćinstva.
+  ["recipe_from_cookbook", "text"],
   // Glasovni nacrt recepta (spec 027): prepis i nacrt, odgovor su radnje.
   ["voice_draft_actions", "text"],
 ]);

@@ -52,6 +52,7 @@ void main() {
         createdAt: t,
         updatedAt: t,
         householdId: const Value('h1'),
+        sourceNote: const Value('Velika kuvarica, str. 31'),
       ),
       'r1',
       (r) {
@@ -61,6 +62,7 @@ void main() {
         ]);
         expect(r['steps'], ['Kuvati.']);
         expect(r['image_path'], 'a.jpg');
+        expect(r['source_note'], 'Velika kuvarica, str. 31');
         expect(r['created_at'], '2026-10-30T10:05:07.000Z');
         expect(r.containsKey('updated_at'), isFalse);
       },

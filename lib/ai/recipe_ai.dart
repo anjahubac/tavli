@@ -70,6 +70,37 @@ class RecipeAI {
         .then(_stampModel);
   }
 
+  /// Kuvari: recept iz odgovora nad knjigama. [sourceNote] (knjiga i
+  /// strana) ide u posebno polje recepta, ne u korake. Odgovor koji nije
+  /// recept baca [NotARecipeException].
+  Future<AIResult<Recipe>> fromCookbookAnswer(
+    String answer, {
+    required String sourceNote,
+    String? question,
+    AICancellation? cancel,
+  }) {
+    return _router
+        .run(
+          AIRequest(
+            task: AITask.recipeFromCookbook,
+            system: recipeSystemPrompt,
+            prompt: recipeFromCookbookPrompt(answer, question: question),
+            temperature: 0.1,
+          ),
+          (json) {
+            if (json['error'] == 'not_a_recipe') {
+              throw const NotARecipeException();
+            }
+            return _build(
+              json,
+              RecipeSource.ai,
+            ).copyWith(sourceNote: cleanSourceNote(sourceNote));
+          },
+          cancel: cancel,
+        )
+        .then(_stampModel);
+  }
+
   /// Vraća novu verziju recepta; id, izvor i slika ostaju isti.
   Future<AIResult<Recipe>> refine(
     Recipe current,
@@ -168,6 +199,7 @@ class RecipeAI {
         labels: v.labels,
         imageDescription: v.imageDescription,
         imageSource: v.imageSource,
+        sourceNote: v.sourceNote,
       ),
       r.model,
       r.attempts,

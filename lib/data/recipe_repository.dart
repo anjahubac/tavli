@@ -224,6 +224,7 @@ class RecipeRepository {
         next.copyWith(
           labels: labels,
           imageDescription: current.imageDescription,
+          sourceNote: current.sourceNote,
           ingredients: carryIngredientLinks(
             from: current.ingredients,
             to: next.ingredients,
@@ -488,10 +489,12 @@ class RecipeRepository {
   }
 
   /// Verzija iz vremena pre AI slike ne briše AI sliku koja je stigla
-  /// kasnije (AI slika nije nova verzija recepta).
+  /// kasnije (AI slika nije nova verzija recepta). Izvor recepta
+  /// ([Recipe.sourceNote]) nije deo istorije i ostaje trenutni.
   static Recipe _keepAiImage(Recipe version, Recipe? current) {
     final described = version.copyWith(
       imageDescription: current?.imageDescription,
+      sourceNote: current?.sourceNote,
     );
     if (version.imagePath != null ||
         current == null ||
@@ -519,6 +522,7 @@ class RecipeRepository {
     labels: r.labels,
     imageDescription: r.imageDescription,
     imageSource: source,
+    sourceNote: r.sourceNote,
   );
 
   RecipesCompanion _toCompanion(Recipe r) => RecipesCompanion.insert(
@@ -540,6 +544,7 @@ class RecipeRepository {
     labelsSource: Value(r.labels.source),
     imageDescription: Value(r.imageDescription),
     imageSource: Value(r.imageSource?.name),
+    sourceNote: Value(r.sourceNote),
   );
 
   static String? _mealsJson(RecipeLabels l) =>
@@ -582,6 +587,7 @@ class RecipeRepository {
     labels: _labelsFromRow(row),
     imageDescription: row.imageDescription,
     imageSource: RecipeImageSource.tryParse(row.imageSource),
+    sourceNote: row.sourceNote,
   );
 
   static List<Ingredient> _ingredientsFromJson(String json) => [

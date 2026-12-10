@@ -38,6 +38,9 @@ class Recipes extends Table {
   TextColumn get imageDescription => text().nullable()();
   TextColumn get imageSource => text().nullable()();
 
+  /// Odakle je recept, npr. knjiga i strana (v15); null = nepoznato.
+  TextColumn get sourceNote => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -596,7 +599,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -626,8 +629,20 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 13) await transaction(() => _migrateToFoodNutrition(m));
       if (from < 14) await transaction(() => _migrateToFoodAllergens(m));
+      if (from < 15) await transaction(() => _migrateToRecipeSourceNote(m));
     },
   );
+
+  /// v15: napomena o izvoru recepta (npr. knjiga i strana). Samo dodaje;
+  /// ponovljen korak ne pada.
+  Future<void> _migrateToRecipeSourceNote(Migrator m) async {
+    final hasRecipes = await customSelect(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'recipes'",
+    ).get();
+    // Delimične šeme u testovima starijih koraka nemaju recepte.
+    if (hasRecipes.isEmpty) return;
+    await _addMissingColumn(m, recipes, recipes.sourceNote);
+  }
 
   /// v11: opis i izvor slike recepta i lokalni red za AI slike. Samo
   /// dodaje; ponovljen korak (vraćen user_version) ne pada.

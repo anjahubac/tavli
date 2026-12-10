@@ -198,6 +198,17 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sourceNoteMeta = const VerificationMeta(
+    'sourceNote',
+  );
+  @override
+  late final GeneratedColumn<String> sourceNote = GeneratedColumn<String>(
+    'source_note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -218,6 +229,7 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
     labelsSource,
     imageDescription,
     imageSource,
+    sourceNote,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -373,6 +385,12 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
         ),
       );
     }
+    if (data.containsKey('source_note')) {
+      context.handle(
+        _sourceNoteMeta,
+        sourceNote.isAcceptableOrUnknown(data['source_note']!, _sourceNoteMeta),
+      );
+    }
     return context;
   }
 
@@ -454,6 +472,10 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
         DriftSqlType.string,
         data['${effectivePrefix}image_source'],
       ),
+      sourceNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_note'],
+      ),
     );
   }
 
@@ -488,6 +510,9 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
   /// (`ai`/`user`); null = nepoznato.
   final String? imageDescription;
   final String? imageSource;
+
+  /// Odakle je recept, npr. knjiga i strana (v15); null = nepoznato.
+  final String? sourceNote;
   const RecipeRow({
     required this.id,
     required this.title,
@@ -507,6 +532,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     this.labelsSource,
     this.imageDescription,
     this.imageSource,
+    this.sourceNote,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -548,6 +574,9 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     }
     if (!nullToAbsent || imageSource != null) {
       map['image_source'] = Variable<String>(imageSource);
+    }
+    if (!nullToAbsent || sourceNote != null) {
+      map['source_note'] = Variable<String>(sourceNote);
     }
     return map;
   }
@@ -592,6 +621,9 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       imageSource: imageSource == null && nullToAbsent
           ? const Value.absent()
           : Value(imageSource),
+      sourceNote: sourceNote == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceNote),
     );
   }
 
@@ -619,6 +651,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       labelsSource: serializer.fromJson<String?>(json['labelsSource']),
       imageDescription: serializer.fromJson<String?>(json['imageDescription']),
       imageSource: serializer.fromJson<String?>(json['imageSource']),
+      sourceNote: serializer.fromJson<String?>(json['sourceNote']),
     );
   }
   @override
@@ -643,6 +676,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       'labelsSource': serializer.toJson<String?>(labelsSource),
       'imageDescription': serializer.toJson<String?>(imageDescription),
       'imageSource': serializer.toJson<String?>(imageSource),
+      'sourceNote': serializer.toJson<String?>(sourceNote),
     };
   }
 
@@ -665,6 +699,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     Value<String?> labelsSource = const Value.absent(),
     Value<String?> imageDescription = const Value.absent(),
     Value<String?> imageSource = const Value.absent(),
+    Value<String?> sourceNote = const Value.absent(),
   }) => RecipeRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -688,6 +723,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
         ? imageDescription.value
         : this.imageDescription,
     imageSource: imageSource.present ? imageSource.value : this.imageSource,
+    sourceNote: sourceNote.present ? sourceNote.value : this.sourceNote,
   );
   RecipeRow copyWithCompanion(RecipesCompanion data) {
     return RecipeRow(
@@ -725,6 +761,9 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       imageSource: data.imageSource.present
           ? data.imageSource.value
           : this.imageSource,
+      sourceNote: data.sourceNote.present
+          ? data.sourceNote.value
+          : this.sourceNote,
     );
   }
 
@@ -748,7 +787,8 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
           ..write('dishKind: $dishKind, ')
           ..write('labelsSource: $labelsSource, ')
           ..write('imageDescription: $imageDescription, ')
-          ..write('imageSource: $imageSource')
+          ..write('imageSource: $imageSource, ')
+          ..write('sourceNote: $sourceNote')
           ..write(')'))
         .toString();
   }
@@ -773,6 +813,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     labelsSource,
     imageDescription,
     imageSource,
+    sourceNote,
   );
   @override
   bool operator ==(Object other) =>
@@ -795,7 +836,8 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
           other.dishKind == this.dishKind &&
           other.labelsSource == this.labelsSource &&
           other.imageDescription == this.imageDescription &&
-          other.imageSource == this.imageSource);
+          other.imageSource == this.imageSource &&
+          other.sourceNote == this.sourceNote);
 }
 
 class RecipesCompanion extends UpdateCompanion<RecipeRow> {
@@ -817,6 +859,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
   final Value<String?> labelsSource;
   final Value<String?> imageDescription;
   final Value<String?> imageSource;
+  final Value<String?> sourceNote;
   final Value<int> rowid;
   const RecipesCompanion({
     this.id = const Value.absent(),
@@ -837,6 +880,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     this.labelsSource = const Value.absent(),
     this.imageDescription = const Value.absent(),
     this.imageSource = const Value.absent(),
+    this.sourceNote = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RecipesCompanion.insert({
@@ -858,6 +902,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     this.labelsSource = const Value.absent(),
     this.imageDescription = const Value.absent(),
     this.imageSource = const Value.absent(),
+    this.sourceNote = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -886,6 +931,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     Expression<String>? labelsSource,
     Expression<String>? imageDescription,
     Expression<String>? imageSource,
+    Expression<String>? sourceNote,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -907,6 +953,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
       if (labelsSource != null) 'labels_source': labelsSource,
       if (imageDescription != null) 'image_description': imageDescription,
       if (imageSource != null) 'image_source': imageSource,
+      if (sourceNote != null) 'source_note': sourceNote,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -930,6 +977,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     Value<String?>? labelsSource,
     Value<String?>? imageDescription,
     Value<String?>? imageSource,
+    Value<String?>? sourceNote,
     Value<int>? rowid,
   }) {
     return RecipesCompanion(
@@ -951,6 +999,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
       labelsSource: labelsSource ?? this.labelsSource,
       imageDescription: imageDescription ?? this.imageDescription,
       imageSource: imageSource ?? this.imageSource,
+      sourceNote: sourceNote ?? this.sourceNote,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1012,6 +1061,9 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     if (imageSource.present) {
       map['image_source'] = Variable<String>(imageSource.value);
     }
+    if (sourceNote.present) {
+      map['source_note'] = Variable<String>(sourceNote.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1039,6 +1091,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
           ..write('labelsSource: $labelsSource, ')
           ..write('imageDescription: $imageDescription, ')
           ..write('imageSource: $imageSource, ')
+          ..write('sourceNote: $sourceNote, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -14056,6 +14109,7 @@ typedef $$RecipesTableCreateCompanionBuilder = RecipesCompanion Function({
   Value<String?> labelsSource,
   Value<String?> imageDescription,
   Value<String?> imageSource,
+  Value<String?> sourceNote,
   Value<int> rowid,
 });
 typedef $$RecipesTableUpdateCompanionBuilder = RecipesCompanion Function({
@@ -14077,6 +14131,7 @@ typedef $$RecipesTableUpdateCompanionBuilder = RecipesCompanion Function({
   Value<String?> labelsSource,
   Value<String?> imageDescription,
   Value<String?> imageSource,
+  Value<String?> sourceNote,
   Value<int> rowid,
 });
 
@@ -14238,6 +14293,11 @@ class $$RecipesTableFilterComposer
 
   ColumnFilters<String> get imageSource => $composableBuilder(
     column: $table.imageSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceNote => $composableBuilder(
+    column: $table.sourceNote,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14415,6 +14475,11 @@ class $$RecipesTableOrderingComposer
     column: $table.imageSource,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get sourceNote => $composableBuilder(
+    column: $table.sourceNote,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RecipesTableAnnotationComposer
@@ -14493,6 +14558,11 @@ class $$RecipesTableAnnotationComposer
 
   GeneratedColumn<String> get imageSource => $composableBuilder(
     column: $table.imageSource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceNote => $composableBuilder(
+    column: $table.sourceNote,
     builder: (column) => column,
   );
 
@@ -14622,6 +14692,7 @@ class $$RecipesTableTableManager
                 Value<String?> labelsSource = const Value.absent(),
                 Value<String?> imageDescription = const Value.absent(),
                 Value<String?> imageSource = const Value.absent(),
+                Value<String?> sourceNote = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RecipesCompanion(
                 id: id,
@@ -14642,6 +14713,7 @@ class $$RecipesTableTableManager
                 labelsSource: labelsSource,
                 imageDescription: imageDescription,
                 imageSource: imageSource,
+                sourceNote: sourceNote,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -14664,6 +14736,7 @@ class $$RecipesTableTableManager
                 Value<String?> labelsSource = const Value.absent(),
                 Value<String?> imageDescription = const Value.absent(),
                 Value<String?> imageSource = const Value.absent(),
+                Value<String?> sourceNote = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RecipesCompanion.insert(
                 id: id,
@@ -14684,6 +14757,7 @@ class $$RecipesTableTableManager
                 labelsSource: labelsSource,
                 imageDescription: imageDescription,
                 imageSource: imageSource,
+                sourceNote: sourceNote,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
