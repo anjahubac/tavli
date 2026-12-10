@@ -41,7 +41,16 @@ Price reference records carry retailer, product/food mapping, package unit, date
 
 ## Exact UI copy carried forward
 
-“Cena korpe”, “Procenjena cena”, “Nedostaje cena”.
+“Cena korpe”, “Najjeftinije: {prodavnica} · {n} od {m} stavki”, “Najjeftinije”,
+“{n} od {m} stavki”, “≈ {iznos} RSD”, “{n} prodavnica/prodavnice”,
+“Cene od {datum} iz javnih cenovnika lanca, preuzeto {datum}, izvor: {host}. U konkretnoj radnji cena može biti drugačija.”
+Dates use the Serbian format “1. 12. 2026.”. Layout follows the design canvas
+(Nabavka boards, 2026-12-10): a collapsed row above the list on phones that
+opens the comparison, and an always-open card above the item detail on wide
+screens. The cheapest store row uses the theme container colour plus a 2 px
+primary border so it stays visible in dark themes. The section is hidden while
+loading, on any load error (including offline), when no store has a price and
+when everything is bought; it shows no error or “missing price” notice.
 Additional screen/error/consent copy must be finalized in Serbian Latin before
 that UI task becomes Ready. English is used for engineering documents only.
 

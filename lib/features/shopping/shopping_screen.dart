@@ -493,14 +493,26 @@ class _WholePlanState extends ConsumerState<_WholePlan> {
           filters: widget.filters,
           detail: selected == null
               ? null
-              : ShoppingItemDetail(
-                  key: ValueKey(_key(selected)),
-                  name: selected.name,
-                  amount: amount(selected, bought: selectedBought),
-                  ids: ids(selected, bought: selectedBought),
-                  bought: selectedBought,
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: TavliSpacing.medium,
+                  children: [
+                    StorePriceSummary(items: widget.items, alwaysOpen: true),
+                    ShoppingItemDetail(
+                      key: ValueKey(_key(selected)),
+                      name: selected.name,
+                      amount: amount(selected, bought: selectedBought),
+                      ids: ids(selected, bought: selectedBought),
+                      bought: selectedBought,
+                    ),
+                  ],
                 ),
           children: [
+            if (!withDetail)
+              StorePriceSummary(
+                items: widget.items,
+                margin: const EdgeInsets.only(bottom: TavliSpacing.small),
+              ),
             ...groupedRows(
               open: open,
               bought: done,
@@ -511,7 +523,6 @@ class _WholePlanState extends ConsumerState<_WholePlan> {
               text: theme.textTheme,
               colors: theme.colorScheme,
             ),
-            StorePriceSummary(items: widget.items),
           ],
         );
       },
