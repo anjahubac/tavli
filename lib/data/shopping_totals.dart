@@ -43,9 +43,10 @@ PlanTotal _totalFor(
     );
     final micros = toMicros(quantity) * unit.factor;
     final approximate =
-        convertKitchenMeasures &&
-        micros > 0 &&
-        isApproximateKitchenMeasure(row.unit);
+        (row.approximate && micros > 0) ||
+        (convertKitchenMeasures &&
+            micros > 0 &&
+            isApproximateKitchenMeasure(row.unit));
     if (row.isBought) {
       boughtMicros += micros;
       boughtApproximate |= approximate;

@@ -1,4 +1,5 @@
 import '../ai/ai_units.dart';
+import 'food_conversion.dart';
 import 'food_matcher.dart';
 import 'recipe.dart';
 import 'shopping_sync.dart';
@@ -94,6 +95,8 @@ class DemandSource {
     required this.ingredients,
     this.kitchenMeasures = false,
     this.visibleFoods = const {},
+    this.factors = const {},
+    this.exactSupplyGroups = const {},
   });
 
   final String id;
@@ -104,6 +107,15 @@ class DemandSource {
   /// Catalog foods already verified as active and visible to this household.
   /// Recipe links are ignored unless their matched key still matches the text.
   final Map<String, FoodIdentity> visibleFoods;
+
+  /// Resolved conversion factors by food id, for foods in [visibleFoods].
+  /// A linked amount in another dimension than the food's base unit is
+  /// converted with them; without a usable factor it stays in its own group.
+  final Map<String, FoodConversionFactors> factors;
+
+  /// A confirmed supply in the original unit group takes precedence over
+  /// converting the demand. Allocations retain the stock's original unit.
+  final Set<(String, String)> exactSupplyGroups;
 
   /// Ne uključivati u sačuvanim izvorima bez kompatibilnog zapisa konverzije.
   final bool kitchenMeasures;
@@ -156,14 +168,24 @@ List<DemandLine> demandFor(DemandSource source) {
         : null;
     final q = i.quantity;
     final known = q != null && q.isFinite && q >= 0;
+    final ingredient = ingredientKey(linkedFood?.name ?? i.name);
+    final exactSupply = source.exactSupplyGroups.contains((
+      ingredient,
+      unit.group,
+    ));
+    final converted = known && linkedFood != null && !exactSupply
+        ? _toFoodBase(i, linkedFood, unit, source)
+        : null;
     final key = (
       sourceId: source.id,
       // A verified link groups by the catalog name, so differently worded
       // ingredients merge and still meet pantry stock and items keyed by name.
-      ingredient: ingredientKey(linkedFood?.name ?? i.name),
-      unitGroup: known ? unit.group : unknownGroup,
+      ingredient: ingredient,
+      unitGroup: converted?.unit.group ?? (known ? unit.group : unknownGroup),
     );
-    final micros = known
+    final micros = converted != null
+        ? converted.result.micros
+        : known
         ? _scale(
             toMicros(q) * unit.factor,
             source.servings,
@@ -178,7 +200,7 @@ List<DemandLine> demandFor(DemandSource source) {
       micros: prev == null
           ? micros
           : (micros == null ? null : prev.micros! + micros),
-      baseUnit: prev?.baseUnit ?? unit.base,
+      baseUnit: prev?.baseUnit ?? converted?.unit.base ?? unit.base,
       notes: [...?prev?.notes, if (i.note != null) i.note!],
       unsupportedUnit:
           (prev?.unsupportedUnit ?? false) ||
@@ -187,12 +209,46 @@ List<DemandLine> demandFor(DemandSource source) {
               unit.group.startsWith('unit:')),
       approximate:
           (prev?.approximate ?? false) ||
+          (converted?.result.approximate ?? false) ||
           (known &&
               source.kitchenMeasures &&
               _kitchenVolume.containsKey(canonicalUnit(i.unit))),
     );
   }
   return merged.values.toList();
+}
+
+/// Display unit of a catalog base unit; its group is the one pantry stock
+/// and existing items of that food already use.
+const _foodBaseText = {
+  FoodBaseUnit.gram: 'g',
+  FoodBaseUnit.milliliter: 'ml',
+  FoodBaseUnit.piece: 'kom',
+};
+
+/// A linked amount whose unit is not in the food's base dimension, converted
+/// to that base after portion scaling (rounded once). null keeps the line in
+/// its own group: same dimension already (exact path), or no usable factor.
+({Converted result, NormalizedUnit unit})? _toFoodBase(
+  Ingredient i,
+  FoodIdentity food,
+  NormalizedUnit unit,
+  DemandSource source,
+) {
+  final base = normalizeUnit(_foodBaseText[food.baseUnit]);
+  if (unit.group == base.group) return null;
+  final result = convertQuantity(
+    quantity: scaleQuantity(
+      i.quantity,
+      baseServings: source.baseServings,
+      servings: source.servings,
+    ),
+    unit: i.unit,
+    target: food.baseUnit,
+    factors: source.factors[food.id] ?? const FoodConversionFactors(),
+    kitchenMeasures: source.kitchenMeasures,
+  );
+  return result is Converted ? (result: result, unit: base) : null;
 }
 
 int _scale(int micros, int servings, int base) =>

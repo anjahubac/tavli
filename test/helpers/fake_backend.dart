@@ -119,10 +119,15 @@ class FakeServer {
     'user_favorites': 'favorite',
     'foods': 'food',
     'food_aliases': 'food_alias',
+    'food_conversion_factors': 'food_conversion_factor',
   };
 
   /// Katalog namirnica: deljeni redovi (bez domaćinstva) vide svi.
-  static const _catalogTables = {'foods', 'food_aliases'};
+  static const _catalogTables = {
+    'foods',
+    'food_aliases',
+    'food_conversion_factors',
+  };
 
   /// Preuzimanje ovih tabela baca PGRST205 (stariji server bez tabele).
   final missingTables = <String>{};
@@ -272,6 +277,7 @@ class FakeServer {
         cascade('supply_allocations', 'pantry_item_id');
       case 'foods':
         cascade('food_aliases', 'food_id');
+        cascade('food_conversion_factors', 'food_id');
       case 'shopping_sources':
         cascade('shopping_contributions', 'source_id');
       case 'shopping_contributions':
