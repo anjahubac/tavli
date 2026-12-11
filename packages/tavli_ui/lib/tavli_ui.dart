@@ -3,6 +3,7 @@
 /// Aplikacija uvozi samo ovaj fajl; sve iz `src/` je unutrašnje.
 library;
 
+export 'src/content/tavli_allergen_tags.dart';
 export 'src/content/tavli_card.dart';
 export 'src/content/tavli_data_table.dart';
 export 'src/content/tavli_empty_area.dart';

@@ -33,6 +33,7 @@ class RecipeView extends StatelessWidget {
     this.showTitle = false,
     this.onEditLabels,
     this.ratingSummary,
+    this.allergens,
   });
 
   final Recipe recipe;
@@ -46,6 +47,9 @@ class RecipeView extends StatelessWidget {
 
   /// Prosek ocena domaćinstva; null = bez ocena, ništa se ne prikazuje.
   final RecipeRatingSummary? ratingSummary;
+
+  /// Upozorenje i red „Alergeni“ ispod oznaka; null = ne prikazuje se.
+  final Widget? allergens;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -133,6 +137,7 @@ class RecipeView extends StatelessWidget {
         children: facts,
       ),
       _Labels(recipe.labels, onEdit: onEditLabels),
+      ?allergens,
       const TavliSectionHeader(
         'Sastojci',
         style: TavliSectionHeaderStyle.title,
