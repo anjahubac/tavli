@@ -1,5 +1,11 @@
 part of 'shopping_repository.dart';
 
+typedef _SupplyKeyFor = Future<String> Function(
+  String name, {
+  String? foodId,
+  bool freeText,
+});
+
 /// Usklađivanje doprinosa, raspodele zalihe i otvorenih stavki domaćinstva.
 mixin _ShoppingReconcile on _ShoppingBase {
   /// Celo domaćinstvo: doprinosi otvorenih izvora prate odobrene recepte,
@@ -28,7 +34,7 @@ mixin _ShoppingReconcile on _ShoppingBase {
         CatalogStatus.values.asNameMap()[account?.catalogStatus] ??
         CatalogStatus.failed;
 
-    final supplies = await _collectSupplies(now);
+    final supplies = await _collectSupplies(now, catalogStatus);
     final exactSupplyGroups = {
       for (final supply in supplies)
         if ((supply.micros ?? 0) > 0) (supply.ingredient, supply.unitGroup),
@@ -397,11 +403,54 @@ mixin _ShoppingReconcile on _ShoppingBase {
     }
   }
 
-  Future<List<Supply>> _collectSupplies(DateTime now) async {
+  /// Zaliha mora da nosi isti ključ kao potražnja. Otkad potražnja ide po
+  /// nazivu iz kataloga, stariji tekst ("luk crni" u ostavi ili u već kupljenoj
+  /// stavci) se svodi na istu namirnicu preko aliasa; ako veza nije
+  /// jednoznačna, ostaje ključ po tekstu. Ručna stavka bez izabrane namirnice
+  /// ostaje običan tekst.
+  Future<_SupplyKeyFor> _supplyKeyResolver(CatalogStatus status) async {
+    final readable =
+        status == CatalogStatus.available ||
+        status == CatalogStatus.accessDenied;
+    Future<String> textKey(
+      String name, {
+      String? foodId,
+      bool freeText = false,
+    }) async => ingredientKey(name);
+    if (!_recipeLinkRollout.enabled || !readable) return textKey;
+    final scope = FoodLookupScope(householdId: _scope.householdId);
+    final matcher = await _catalogReader.matcherFor(scope, status: status);
+    Future<String> catalogKey(
+      String name, {
+      String? foodId,
+      bool freeText = false,
+    }) async {
+      final text = ingredientKey(name);
+      if (foodId != null) {
+        final food = await _catalogReader.visibleFoodById(
+          scope,
+          foodId,
+          status: status,
+        );
+        return food == null ? text : ingredientKey(food.name);
+      }
+      if (freeText) return text;
+      final match = await matcher.findByName(originalText: name, scope: scope);
+      return match is Matched ? ingredientKey(match.food.name) : text;
+    }
+
+    return catalogKey;
+  }
+
+  Future<List<Supply>> _collectSupplies(
+    DateTime now,
+    CatalogStatus catalogStatus,
+  ) async {
     final hid = _scope.householdId;
     // Zaliha: potvrđena ostava (koja nije istekla) i kupljene stavke.
     // Prijem kupovine u ostavu je ista zaliha kao ta kupovina.
     final supplies = <Supply>[];
+    final keyFor = await _supplyKeyResolver(catalogStatus);
     for (final p
         in await (_db.select(_db.pantryItems)..where(
               (t) =>
@@ -416,7 +465,7 @@ mixin _ShoppingReconcile on _ShoppingBase {
         Supply(
           id: p.id,
           origin: SupplyOrigin.pantry,
-          ingredient: ingredientKey(p.name),
+          ingredient: await keyFor(p.name),
           unitGroup: unit.group,
           micros: toMicros(p.quantity!) * unit.factor,
           samePhysicalAs: p.sourceShoppingItemId,
@@ -451,7 +500,11 @@ mixin _ShoppingReconcile on _ShoppingBase {
         Supply(
           id: i.id,
           origin: SupplyOrigin.purchase,
-          ingredient: ingredientKey(i.name),
+          ingredient: await keyFor(
+            i.name,
+            foodId: i.foodId,
+            freeText: i.isManual && i.foodId == null,
+          ),
           unitGroup: unit.group,
           micros: toMicros(i.quantity!) * unit.factor,
         ),
