@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -245,6 +247,179 @@ void main() {
     expect(
       items.map((i) => i.name),
       unorderedEquals(['maslac domaći', 'putar']),
+    );
+  });
+
+  group('nabavka po namirnici', () {
+    Future<void> onion() => db
+        .into(db.foods)
+        .insert(
+          FoodsCompanion.insert(
+            id: 'onion',
+            slug: 'crni-luk',
+            name: 'Crni luk',
+            category: 'povrće',
+            baseUnit: 'gram',
+            createdAt: _now,
+            updatedAt: _now,
+          ),
+        )
+        .then(
+          (_) => db
+              .into(db.foodAliases)
+              .insert(
+                FoodAliasesCompanion.insert(
+                  id: 'onion-alias',
+                  foodId: 'onion',
+                  alias: 'luk crni',
+                  aliasNormalized: ingredientKey('luk crni'),
+                  createdAt: _now,
+                  updatedAt: _now,
+                ),
+              ),
+        );
+
+    Ingredient onionIn(String name, double grams) => Ingredient(
+      name: name,
+      quantity: grams,
+      unit: 'g',
+      link: IngredientLink(
+        foodId: 'onion',
+        matchedKey: ingredientKey(name),
+        linkSource: LinkSource.confirmed,
+      ),
+    );
+
+    Future<void> prepare(String origin, Ingredient i) =>
+        repository.addRecipePreparation(
+          snapshot: RecipeSnapshot(
+            title: origin,
+            baseServings: 2,
+            ingredients: [i],
+          ),
+          servings: 2,
+          originKey: origin,
+        );
+
+    test('crni luk from three recipes is one item with the sum', () async {
+      await catalogStatus(CatalogStatus.available);
+      await onion();
+      await prepare('sarma', onionIn('crni luk', 100));
+      await prepare('gulaš', onionIn('Crni luk', 200));
+      await prepare('pasulj', onionIn('luk crni', 50));
+
+      final item = (await db.select(db.shoppingItems).get()).single;
+      expect(item.name, 'Crni luk');
+      expect(item.quantity, 350);
+      expect(item.unit, 'g');
+    });
+
+    test('plan list and recipe list give the same result', () async {
+      await catalogStatus(CatalogStatus.available);
+      await onion();
+      final ingredients = [onionIn('crni luk', 100), onionIn('luk crni', 50)];
+      final snapshot = RecipeSnapshot(
+        title: 'Test',
+        baseServings: 2,
+        ingredients: ingredients,
+      );
+      await repository.addRecipePreparation(
+        snapshot: snapshot,
+        servings: 2,
+        originKey: 'recipe-list',
+      );
+      final byRecipe = [
+        for (final c in await db.select(db.shoppingContributions).get())
+          (c.ingredientKey, c.unitGroup, c.micros, c.name),
+      ];
+
+      final monday = DateTime.utc(2026, 11, 23);
+      await db
+          .into(db.mealPlans)
+          .insert(
+            MealPlansCompanion.insert(
+              id: 'p1',
+              startDate: monday,
+              endDate: DateTime.utc(2026, 11, 29),
+              mealTypesJson: '["lunch"]',
+              createdAt: monday,
+              householdId: Value(_scope.householdId),
+            ),
+          );
+      await db
+          .into(db.mealPlanEntries)
+          .insert(
+            MealPlanEntriesCompanion.insert(
+              id: 'e1',
+              planId: 'p1',
+              date: monday,
+              mealType: 'lunch',
+              recipeSnapshotJson: Value(jsonEncode(snapshot.toJson())),
+              householdId: Value(_scope.householdId),
+            ),
+          );
+      await repository.reconcilePlan('p1');
+      final all = [
+        for (final c in await db.select(db.shoppingContributions).get())
+          (c.ingredientKey, c.unitGroup, c.micros, c.name),
+      ];
+      // Both sources produce the same contribution; no extra keys appear.
+      expect(all, hasLength(2));
+      expect(all.toSet(), {byRecipe.single});
+    });
+
+    test('pantry stock under an alias covers the catalog item', () async {
+      await catalogStatus(CatalogStatus.available);
+      await onion();
+      await db
+          .into(db.pantryItems)
+          .insert(
+            PantryItemsCompanion.insert(
+              id: 'pantry-onion',
+              name: 'luk crni',
+              quantity: const Value(60),
+              unit: const Value('g'),
+              category: 'povrće',
+              addedAt: _now,
+              confirmedAt: Value(_now),
+              householdId: Value(_scope.householdId),
+            ),
+          );
+      await prepare('sarma', onionIn('crni luk', 100));
+
+      final item = (await db.select(db.shoppingItems).get()).single;
+      expect(item.name, 'Crni luk');
+      expect(item.quantity, 40);
+    });
+
+    test(
+      'turning links on keeps a bought item and adds no duplicate',
+      () async {
+        await catalogStatus(CatalogStatus.available);
+        await onion();
+        final closed = build(const RecipeLinkRollout());
+        await closed.addRecipePreparation(
+          snapshot: RecipeSnapshot(
+            title: 'Sarma',
+            baseServings: 2,
+            ingredients: [onionIn('luk crni', 100)],
+          ),
+          servings: 2,
+          originKey: 'sarma',
+        );
+        final before = (await db.select(db.shoppingItems).get()).single;
+        expect(before.name, 'luk crni');
+        await closed.setBought([before.id], bought: true);
+
+        await repository.reconcileSupply();
+
+        final items = await db.select(db.shoppingItems).get();
+        final bought = items.where((i) => i.isBought).toList();
+        expect(bought.single.id, before.id);
+        expect(bought.single.quantity, 100);
+        // Already purchased demand must not come back as a new open item.
+        expect(items.where((i) => !i.isBought), isEmpty);
+      },
     );
   });
 
