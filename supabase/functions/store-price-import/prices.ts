@@ -79,7 +79,8 @@ function parseCsv(text: string): string[][] {
 function parseDate(value: string): string {
   const input = value.trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(input)) return input;
-  const local = input.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})\.?$/);
+  // Published lists use DD-MM-YYYY (e.g. 11-12-2026); older exports use D.M.YYYY.
+  const local = input.match(/^(\d{1,2})[.-](\d{1,2})[.-](\d{4})\.?$/);
   if (!local) throw new Error("invalid_price_date");
   return `${local[3]}-${local[2].padStart(2, "0")}-${
     local[1].padStart(2, "0")
@@ -136,8 +137,11 @@ export async function parseCurrentPriceList(
     "NAZIV_TRGOVCA_FORMATA",
     "NAZIV_TRGOVCA_FORMATA",
   ].map(index).find((n) => n >= 0);
+  const firstIndex = (...names: string[]) =>
+    names.map(index).find((n) => n >= 0) ?? -1;
   const fields = {
-    barcode: index("BARKOD"),
+    // Published files name it "Barkod proizvoda"; keep the short form too.
+    barcode: firstIndex("BARKOD_PROIZVODA", "BARKOD"),
     product: index("NAZIV_PROIZVODA"),
     measure: index("JEDINICA_MERE"),
     listType: index("VRSTA_CENOVNIKA"),
@@ -164,6 +168,9 @@ export async function parseCurrentPriceList(
       productName.length > 500 || !retailerFormat ||
       retailerFormat.length > 120 || !measure || measure.length > 64
     ) throw new Error("invalid_current_price_row");
+    // A current row without a regular price carries nothing to compare; skip
+    // it instead of failing the whole list (seen in the real Delhaize file).
+    if (record[fields.regular].trim() === "") continue;
     const priceDate = parseDate(record[fields.date]);
     const regularPriceParas = parsePriceParas(record[fields.regular]);
     const rowSha256 = await sha256(

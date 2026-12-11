@@ -35,6 +35,41 @@ Deno.test("parses quoted semicolon CSV, Serbian decimals and current rows", asyn
   assertEquals(result.sourceSha256.length, 64);
 });
 
+Deno.test("parses the published retailer header with BOM and CRLF", async () => {
+  const result = await parseCurrentPriceList(
+    csv(
+      "\uFEFFKATEGORIJA;NAZIV KATEGORIJE;Naziv proizvoda;Robna marka;Barkod proizvoda;" +
+        "Jedinica mere;Naziv trgovca – formata;Datum cenovnika;Redovna cena;" +
+        "Cena po jedinici mere;Snižena cena;Datum početka sniženja;" +
+        "Datum kraja sniženja;Stopa PDV;VRSTA_CENOVNIKA\r\n" +
+        "1;Mleko;Mleko 2,8% 1l;Imlek;8600000000017;kom;Maxi;21.11.2026;" +
+        "149,99;149,99;;;;10;VAZECI_CENOVNIK\r\n",
+    ),
+    source,
+  );
+
+  assertEquals(result.rows.length, 1);
+  assertEquals(result.rows[0].barcode, "8600000000017");
+  assertEquals(result.rows[0].productName, "Mleko 2,8% 1l");
+  assertEquals(result.rows[0].retailerFormat, "Maxi");
+  assertEquals(result.rows[0].regularPriceParas, 14999);
+});
+
+Deno.test("accepts DD-MM-YYYY dates and skips current rows with an empty price", async () => {
+  const result = await parseCurrentPriceList(
+    csv(
+      "Barkod proizvoda;Naziv proizvoda;Jedinica mere;Naziv trgovca - formata;Datum cenovnika;Redovna cena;VRSTA_CENOVNIKA\n" +
+        "1;Mleko 1l;kom;Maxi;11-12-2026;149,99;VAZECI_CENOVNIK\n" +
+        "2;Bez cene;kom;Maxi;11-12-2026;;VAZECI_CENOVNIK\n",
+    ),
+    source,
+  );
+
+  assertEquals(result.rows.length, 1);
+  assertEquals(result.rows[0].priceDate, "2026-12-11");
+  assertEquals(result.rows[0].regularPriceParas, 14999);
+});
+
 Deno.test("rejects malformed or unrecognized schemas and guessed price formats", async () => {
   await assertRejects(
     () => parseCurrentPriceList(csv("header\nvalue\n"), source),
