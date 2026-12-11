@@ -27,7 +27,7 @@ String _suggestedUnit(FoodBaseUnit? base) => switch (base) {
 };
 
 /// Katalog namirnica koji odgovara upitu, iz lokalnog keša (radi i bez mreže).
-final _catalogSearchProvider = FutureProvider.autoDispose
+final catalogSearchProvider = FutureProvider.autoDispose
     .family<List<FoodIdentity>, String>((ref, query) async {
       final scope = ref.watch(accountScopeProvider);
       if (scope == null || query.trim().isEmpty) return const [];
@@ -124,7 +124,7 @@ class _AddPantryItemSheetState extends ConsumerState<AddPantryItemSheet> {
     final theme = Theme.of(context);
     final query = _query.trim();
     final phone = isPhonePlatform(context);
-    final found = ref.watch(_catalogSearchProvider(query)).value ?? const [];
+    final found = ref.watch(catalogSearchProvider(query)).value ?? const [];
     final inPantry = {
       for (final e
           in ref.watch(pantryEntriesProvider).value ?? const <PantryEntry>[])

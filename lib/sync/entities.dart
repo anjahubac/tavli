@@ -278,6 +278,7 @@ class ShoppingItemEntity
     'from_recipe_ids': jsonDecode(r.fromRecipeIdsJson),
     'purchase_provenance': _decodeOrNull(r.purchaseProvenanceJson),
     'approximate': r.approximate,
+    'food_id': r.foodId,
   };
 
   @override
@@ -295,6 +296,7 @@ class ShoppingItemEntity
         fromRecipeIdsJson: Value(_json(j['from_recipe_ids'] ?? const [])),
         purchaseProvenanceJson: Value(_jsonOrNull(j['purchase_provenance'])),
         approximate: Value(j['approximate'] as bool? ?? false),
+        foodId: Value(j['food_id'] as String?),
       );
 }
 

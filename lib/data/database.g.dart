@@ -3005,6 +3005,15 @@ class $ShoppingItemsTable extends ShoppingItems
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _foodIdMeta = const VerificationMeta('foodId');
+  @override
+  late final GeneratedColumn<String> foodId = GeneratedColumn<String>(
+    'food_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3019,6 +3028,7 @@ class $ShoppingItemsTable extends ShoppingItems
     householdId,
     purchaseProvenanceJson,
     approximate,
+    foodId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3121,6 +3131,12 @@ class $ShoppingItemsTable extends ShoppingItems
         ),
       );
     }
+    if (data.containsKey('food_id')) {
+      context.handle(
+        _foodIdMeta,
+        foodId.isAcceptableOrUnknown(data['food_id']!, _foodIdMeta),
+      );
+    }
     return context;
   }
 
@@ -3178,6 +3194,10 @@ class $ShoppingItemsTable extends ShoppingItems
         DriftSqlType.bool,
         data['${effectivePrefix}approximate'],
       )!,
+      foodId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}food_id'],
+      ),
     );
   }
 
@@ -3203,8 +3223,12 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
   /// izmene plana ne menjaju istoriju kupovine.
   final String? purchaseProvenanceJson;
 
-  /// Amount used a food factor (density, piece weight, package): "~" (v15).
+  /// Amount used a food factor (density, piece weight, package): "~" (v17).
   final bool approximate;
+
+  /// Namirnica iz kataloga izabrana pri ručnom dodavanju (v17). Prazno za
+  /// ukucan tekst i stavke iz recepata; naziv ostaje izvor prikaza.
+  final String? foodId;
   const ShoppingItemRow({
     required this.id,
     required this.listId,
@@ -3218,6 +3242,7 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
     this.householdId,
     this.purchaseProvenanceJson,
     required this.approximate,
+    this.foodId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3244,6 +3269,9 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
       );
     }
     map['approximate'] = Variable<bool>(approximate);
+    if (!nullToAbsent || foodId != null) {
+      map['food_id'] = Variable<String>(foodId);
+    }
     return map;
   }
 
@@ -3267,6 +3295,9 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
           ? const Value.absent()
           : Value(purchaseProvenanceJson),
       approximate: Value(approximate),
+      foodId: foodId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(foodId),
     );
   }
 
@@ -3290,6 +3321,7 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
         json['purchaseProvenanceJson'],
       ),
       approximate: serializer.fromJson<bool>(json['approximate']),
+      foodId: serializer.fromJson<String?>(json['foodId']),
     );
   }
   @override
@@ -3310,6 +3342,7 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
         purchaseProvenanceJson,
       ),
       'approximate': serializer.toJson<bool>(approximate),
+      'foodId': serializer.toJson<String?>(foodId),
     };
   }
 
@@ -3326,6 +3359,7 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
     Value<String?> householdId = const Value.absent(),
     Value<String?> purchaseProvenanceJson = const Value.absent(),
     bool? approximate,
+    Value<String?> foodId = const Value.absent(),
   }) => ShoppingItemRow(
     id: id ?? this.id,
     listId: listId ?? this.listId,
@@ -3341,6 +3375,7 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
         ? purchaseProvenanceJson.value
         : this.purchaseProvenanceJson,
     approximate: approximate ?? this.approximate,
+    foodId: foodId.present ? foodId.value : this.foodId,
   );
   ShoppingItemRow copyWithCompanion(ShoppingItemsCompanion data) {
     return ShoppingItemRow(
@@ -3364,6 +3399,7 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
       approximate: data.approximate.present
           ? data.approximate.value
           : this.approximate,
+      foodId: data.foodId.present ? data.foodId.value : this.foodId,
     );
   }
 
@@ -3381,7 +3417,8 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
           ..write('fromRecipeIdsJson: $fromRecipeIdsJson, ')
           ..write('householdId: $householdId, ')
           ..write('purchaseProvenanceJson: $purchaseProvenanceJson, ')
-          ..write('approximate: $approximate')
+          ..write('approximate: $approximate, ')
+          ..write('foodId: $foodId')
           ..write(')'))
         .toString();
   }
@@ -3400,6 +3437,7 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
     householdId,
     purchaseProvenanceJson,
     approximate,
+    foodId,
   );
   @override
   bool operator ==(Object other) =>
@@ -3416,7 +3454,8 @@ class ShoppingItemRow extends DataClass implements Insertable<ShoppingItemRow> {
           other.fromRecipeIdsJson == this.fromRecipeIdsJson &&
           other.householdId == this.householdId &&
           other.purchaseProvenanceJson == this.purchaseProvenanceJson &&
-          other.approximate == this.approximate);
+          other.approximate == this.approximate &&
+          other.foodId == this.foodId);
 }
 
 class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
@@ -3432,6 +3471,7 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
   final Value<String?> householdId;
   final Value<String?> purchaseProvenanceJson;
   final Value<bool> approximate;
+  final Value<String?> foodId;
   final Value<int> rowid;
   const ShoppingItemsCompanion({
     this.id = const Value.absent(),
@@ -3446,6 +3486,7 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
     this.householdId = const Value.absent(),
     this.purchaseProvenanceJson = const Value.absent(),
     this.approximate = const Value.absent(),
+    this.foodId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ShoppingItemsCompanion.insert({
@@ -3461,6 +3502,7 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
     this.householdId = const Value.absent(),
     this.purchaseProvenanceJson = const Value.absent(),
     this.approximate = const Value.absent(),
+    this.foodId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        listId = Value(listId),
@@ -3479,6 +3521,7 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
     Expression<String>? householdId,
     Expression<String>? purchaseProvenanceJson,
     Expression<bool>? approximate,
+    Expression<String>? foodId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3495,6 +3538,7 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
       if (purchaseProvenanceJson != null)
         'purchase_provenance_json': purchaseProvenanceJson,
       if (approximate != null) 'approximate': approximate,
+      if (foodId != null) 'food_id': foodId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3512,6 +3556,7 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
     Value<String?>? householdId,
     Value<String?>? purchaseProvenanceJson,
     Value<bool>? approximate,
+    Value<String?>? foodId,
     Value<int>? rowid,
   }) {
     return ShoppingItemsCompanion(
@@ -3528,6 +3573,7 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
       purchaseProvenanceJson:
           purchaseProvenanceJson ?? this.purchaseProvenanceJson,
       approximate: approximate ?? this.approximate,
+      foodId: foodId ?? this.foodId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3573,6 +3619,9 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
     if (approximate.present) {
       map['approximate'] = Variable<bool>(approximate.value);
     }
+    if (foodId.present) {
+      map['food_id'] = Variable<String>(foodId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3594,6 +3643,7 @@ class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItemRow> {
           ..write('householdId: $householdId, ')
           ..write('purchaseProvenanceJson: $purchaseProvenanceJson, ')
           ..write('approximate: $approximate, ')
+          ..write('foodId: $foodId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5868,7 +5918,7 @@ class ShoppingContributionRow extends DataClass
   final String category;
   final String notesJson;
 
-  /// Amount used a food factor (density, piece weight, package): "~" (v15).
+  /// Amount used a food factor (density, piece weight, package): "~" (v17).
   final bool approximate;
   const ShoppingContributionRow({
     required this.id,
@@ -17052,6 +17102,7 @@ typedef $$ShoppingItemsTableCreateCompanionBuilder =
       Value<String?> householdId,
       Value<String?> purchaseProvenanceJson,
       Value<bool> approximate,
+      Value<String?> foodId,
       Value<int> rowid,
     });
 typedef $$ShoppingItemsTableUpdateCompanionBuilder =
@@ -17068,6 +17119,7 @@ typedef $$ShoppingItemsTableUpdateCompanionBuilder =
       Value<String?> householdId,
       Value<String?> purchaseProvenanceJson,
       Value<bool> approximate,
+      Value<String?> foodId,
       Value<int> rowid,
     });
 
@@ -17188,6 +17240,11 @@ class $$ShoppingItemsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get foodId => $composableBuilder(
+    column: $table.foodId,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ShoppingListsTableFilterComposer get listId {
     final $$ShoppingListsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -17302,6 +17359,11 @@ class $$ShoppingItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get foodId => $composableBuilder(
+    column: $table.foodId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ShoppingListsTableOrderingComposer get listId {
     final $$ShoppingListsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -17375,6 +17437,9 @@ class $$ShoppingItemsTableAnnotationComposer
     column: $table.approximate,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get foodId =>
+      $composableBuilder(column: $table.foodId, builder: (column) => column);
 
   $$ShoppingListsTableAnnotationComposer get listId {
     final $$ShoppingListsTableAnnotationComposer composer = $composerBuilder(
@@ -17466,6 +17531,7 @@ class $$ShoppingItemsTableTableManager
                 Value<String?> householdId = const Value.absent(),
                 Value<String?> purchaseProvenanceJson = const Value.absent(),
                 Value<bool> approximate = const Value.absent(),
+                Value<String?> foodId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ShoppingItemsCompanion(
                 id: id,
@@ -17480,6 +17546,7 @@ class $$ShoppingItemsTableTableManager
                 householdId: householdId,
                 purchaseProvenanceJson: purchaseProvenanceJson,
                 approximate: approximate,
+                foodId: foodId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -17496,6 +17563,7 @@ class $$ShoppingItemsTableTableManager
                 Value<String?> householdId = const Value.absent(),
                 Value<String?> purchaseProvenanceJson = const Value.absent(),
                 Value<bool> approximate = const Value.absent(),
+                Value<String?> foodId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ShoppingItemsCompanion.insert(
                 id: id,
@@ -17510,6 +17578,7 @@ class $$ShoppingItemsTableTableManager
                 householdId: householdId,
                 purchaseProvenanceJson: purchaseProvenanceJson,
                 approximate: approximate,
+                foodId: foodId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

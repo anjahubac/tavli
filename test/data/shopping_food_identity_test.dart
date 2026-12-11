@@ -383,4 +383,53 @@ void main() {
       expect(await db.select(db.shoppingItems).get(), hasLength(2));
     });
   });
+
+  group('ručna stavka iz kataloga', () {
+    test(
+      'izabrana namirnica čuva vezu, ukucan tekst je nikad ne dobija',
+      () async {
+        await catalogStatus(CatalogStatus.available);
+        await food('shared');
+        final listId = await repository.recipeList();
+
+        await repository.addManual(listId, 'Maslac', foodId: 'shared');
+        await repository.addManual(listId, 'Maslac');
+
+        final items = await db.select(db.shoppingItems).get();
+        expect(items.where((i) => i.foodId == 'shared'), hasLength(1));
+        expect(items.where((i) => i.foodId == null), hasLength(1));
+        expect(items.every((i) => i.isManual), isTrue);
+        final outbox = await db.select(db.syncOutbox).get();
+        expect(outbox.where((r) => r.entity == 'shopping_item'), hasLength(2));
+      },
+    );
+
+    test(
+      'povučena, strana i nepoznata namirnica ostavljaju običan tekst',
+      () async {
+        await catalogStatus(CatalogStatus.available);
+        await food('foreign', householdId: 'home-2');
+        await food('withdrawn', withdrawnAt: _now);
+        final listId = await repository.recipeList();
+
+        for (final id in ['foreign', 'withdrawn', 'missing']) {
+          await repository.addManual(listId, 'Maslac $id', foodId: id);
+        }
+
+        final items = await db.select(db.shoppingItems).get();
+        expect(items, hasLength(3));
+        expect(items.every((i) => i.foodId == null), isTrue);
+      },
+    );
+
+    test('katalog nije čitljiv: stavka se čuva kao tekst', () async {
+      await catalogStatus(CatalogStatus.failed);
+      await food('shared');
+      final listId = await repository.recipeList();
+
+      await repository.addManual(listId, 'Maslac', foodId: 'shared');
+
+      expect((await db.select(db.shoppingItems).getSingle()).foodId, isNull);
+    });
+  });
 }

@@ -567,6 +567,20 @@ void main() {
         }),
       );
       await roundTrip(
+        const ShoppingItemEntity(),
+        ShoppingItemsCompanion.insert(
+          id: 'i2',
+          listId: 'l1',
+          name: 'pavlaka',
+          category: 'mlečni proizvodi i jaja',
+          isManual: const Value(true),
+          foodId: const Value('food-1'),
+          householdId: const Value('h1'),
+        ),
+        'i2',
+        (r) => expect(r['food_id'], 'food-1'),
+      );
+      await roundTrip(
         const PantryItemEntity(),
         PantryItemsCompanion.insert(
           id: 'o1',

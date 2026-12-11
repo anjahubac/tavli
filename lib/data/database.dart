@@ -154,8 +154,12 @@ class ShoppingItems extends Table {
   /// izmene plana ne menjaju istoriju kupovine.
   TextColumn get purchaseProvenanceJson => text().nullable()();
 
-  /// Amount used a food factor (density, piece weight, package): "~" (v15).
+  /// Amount used a food factor (density, piece weight, package): "~" (v17).
   BoolColumn get approximate => boolean().withDefault(const Constant(false))();
+
+  /// Namirnica iz kataloga izabrana pri ručnom dodavanju (v17). Prazno za
+  /// ukucan tekst i stavke iz recepata; naziv ostaje izvor prikaza.
+  TextColumn get foodId => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -263,7 +267,7 @@ class ShoppingContributions extends Table {
   TextColumn get category => text()();
   TextColumn get notesJson => text().withDefault(const Constant('[]'))();
 
-  /// Amount used a food factor (density, piece weight, package): "~" (v15).
+  /// Amount used a food factor (density, piece weight, package): "~" (v17).
   BoolColumn get approximate => boolean().withDefault(const Constant(false))();
 
   @override
@@ -636,7 +640,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -668,6 +672,7 @@ class AppDatabase extends _$AppDatabase {
       if (from < 14) await transaction(() => _migrateToFoodAllergens(m));
       if (from < 15) await transaction(() => _migrateToFoodFactors(m));
       if (from < 16) await transaction(() => _migrateToRecipeSourceNote(m));
+      if (from < 17) await transaction(() => _migrateToShoppingItemFood(m));
     },
   );
 
@@ -761,6 +766,17 @@ class AppDatabase extends _$AppDatabase {
     if (existing.contains(shoppingItems.actualTableName)) {
       await _addMissingColumn(m, shoppingItems, shoppingItems.approximate);
     }
+  }
+
+  /// v17: namirnica iz kataloga uz ručnu stavku nabavke. Postojeće stavke
+  /// ostaju bez veze (nema naknadnog povezivanja po nazivu).
+  Future<void> _migrateToShoppingItemFood(Migrator m) async {
+    final exists = await customSelect(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+      "AND name = 'shopping_items'",
+    ).getSingleOrNull();
+    if (exists == null) return;
+    await _addMissingColumn(m, shoppingItems, shoppingItems.foodId);
   }
 
   /// v6: oznake recepta. Postojeći recepti ostaju neoznačeni (null).
