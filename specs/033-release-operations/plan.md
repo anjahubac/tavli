@@ -87,8 +87,10 @@ settings (secrets external), future windows/, reviewed release workflow and
 redacted release evidence under docs/releases/ (proposed). Do not create a
 placeholder publishing pipeline with access to production secrets.
 
-Dev 4 maintains `android/settings.gradle.kts`: pin Android Gradle Plugin 9.1.1
-to meet Flutter 3.50.0's minimum with the existing Gradle 9.3.1 wrapper.
+Dev 4 maintains `android/settings.gradle.kts`: pin Android Gradle Plugin 9.3.1,
+Kotlin Gradle Plugin 2.4.20 and the Gradle 9.5.0 wrapper, the versions Flutter
+3.50.0 recommends (older versions trigger its build warnings; KGP below 2.4.10
+fails the build).
 
 The Linux direct-download package is a `.deb` for Ubuntu 24.04 x86_64 built by
 `scripts/build-linux.sh` with the system `dpkg-deb` (no new dependency); desktop
