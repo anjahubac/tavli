@@ -33,6 +33,7 @@ select is(
     'cooked_events:delete', 'cooked_events:insert', 'cooked_events:select', 'cooked_events:update',
     'deletions:select',
     'food_aliases:delete', 'food_aliases:insert', 'food_aliases:select', 'food_aliases:update',
+    'food_conversion_factors:select',
     'foods:delete', 'foods:insert', 'foods:select', 'foods:update',
     'household_members:select', 'household_sync_signals:select', 'households:select',
     'meal_plan_entries:delete', 'meal_plan_entries:insert', 'meal_plan_entries:select', 'meal_plan_entries:update',
