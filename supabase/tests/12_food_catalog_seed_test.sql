@@ -8,8 +8,8 @@ select is(
 );
 select is(
   (select count(*) from public.foods where household_id is null and nutrition_source is not null and source like 'Owner-confirmed manual identity/base-unit review%'),
-  145::bigint,
-  'only complete owner-approved USDA nutrition records are seeded'
+  154::bigint,
+  'USDA records and nine exact Ciqual matches carry nutrition'
 );
 select is(
   (select count(*) from public.foods where household_id is null and source like 'Owner-confirmed manual identity/base-unit review%'),
@@ -18,7 +18,8 @@ select is(
 );
 select is(
   (select count(*) from public.food_aliases a join public.foods f on f.id = a.food_id
-   where a.household_id is null and f.source like 'Owner-confirmed manual identity/base-unit review%'),
+   where a.household_id is null and f.source like 'Owner-confirmed manual identity/base-unit review%'
+     and a.alias_normalized <> 'koren paškanata'),
   0::bigint,
   'reference-only legacy rows do not add aliases to the candidate seed'
 );

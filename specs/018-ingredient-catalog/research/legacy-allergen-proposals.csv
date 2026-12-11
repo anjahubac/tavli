@@ -12,7 +12,7 @@ ljuta papričica,voće i povrće,,auto,none: no Annex II group,,approved
 tikvica,voće i povrće,,auto,none: no Annex II group,,approved
 plavi patlidžan,voće i povrće,,auto,none: no Annex II group,,approved
 kupus,voće i povrće,,auto,none: no Annex II group,,approved
-kiseli kupus,konzerve i tegle,,needs_review,none: no Annex II group,May contain sulphites.,
+kiseli kupus,konzerve i tegle,,needs_review,"may contain: product-dependent, conservative codes (check the label)",May contain sulphites.,codes:sulphites
 karfiol,voće i povrće,,auto,none: no Annex II group,,approved
 brokoli,voće i povrće,,auto,none: no Annex II group,,approved
 spanać,voće i povrće,,auto,none: no Annex II group,,approved
@@ -53,10 +53,10 @@ govedina,meso i riba,,auto,none: no Annex II group,,approved
 jagnjetina,meso i riba,,auto,none: no Annex II group,,approved
 ćuretina,meso i riba,,auto,none: no Annex II group,,approved
 mleveno meso,meso i riba,,auto,none: no Annex II group,,approved
-slanina,meso i riba,,needs_review,none: no Annex II group,Processed meat; check the product label.,
-pršuta,meso i riba,,needs_review,none: no Annex II group,"Cured meat; usually salt only, confirm.",
-šunka,meso i riba,,needs_review,none: no Annex II group,"Processed meat; may contain milk, soy or mustard.",
-kobasica,meso i riba,,needs_review,none: no Annex II group,"May contain gluten, milk, mustard, celery or soy depending on the product.",
+slanina,meso i riba,,needs_review,"may contain: product-dependent, conservative codes (check the label)",Processed meat; check the product label.,codes:milk|soy|mustard|celery
+pršuta,meso i riba,,needs_review,"may contain: product-dependent, conservative codes (check the label)","Cured meat; usually salt only, confirm.",codes:sulphites
+šunka,meso i riba,,needs_review,"may contain: product-dependent, conservative codes (check the label)","Processed meat; may contain milk, soy or mustard.",codes:gluten|milk|soy|mustard|celery
+kobasica,meso i riba,,needs_review,"may contain: product-dependent, conservative codes (check the label)","May contain gluten, milk, mustard, celery or soy depending on the product.",codes:gluten|milk|soy|mustard|celery
 losos,meso i riba,fish,auto,Annex II: fish,,approved
 tuna,meso i riba,fish,auto,Annex II: fish,,approved
 oslić,meso i riba,fish,auto,Annex II: fish,,approved
@@ -73,7 +73,7 @@ kiselo mleko,mlečni proizvodi i jaja,milk,auto,Annex II: milk,,approved
 kisela pavlaka,mlečni proizvodi i jaja,milk,auto,Annex II: milk,,approved
 slatka pavlaka,mlečni proizvodi i jaja,milk,auto,Annex II: milk,,approved
 maslac,mlečni proizvodi i jaja,milk,auto,Annex II: milk,,approved
-margarin,mlečni proizvodi i jaja,,needs_review,none: no Annex II group,Some margarines contain milk.,
+margarin,mlečni proizvodi i jaja,,needs_review,"may contain: product-dependent, conservative codes (check the label)",Some margarines contain milk.,codes:milk|soy
 beli sir,mlečni proizvodi i jaja,milk,auto,Annex II: milk,,approved
 mladi sir,mlečni proizvodi i jaja,milk,auto,Annex II: milk,,approved
 kačkavalj,mlečni proizvodi i jaja,milk,auto,Annex II: milk,,approved
@@ -105,7 +105,7 @@ ovsene pahuljice,suvi proizvodi,gluten,needs_review,Annex II: gluten,Unless cert
 smeđi šećer,suvi proizvodi,,auto,none: no Annex II group,,approved
 šećer u prahu,suvi proizvodi,,auto,none: no Annex II group,,approved
 vanilin šećer,suvi proizvodi,,auto,none: no Annex II group,,approved
-prašak za pecivo,suvi proizvodi,,needs_review,none: no Annex II group,Some contain wheat starch.,
+prašak za pecivo,suvi proizvodi,,needs_review,"may contain: product-dependent, conservative codes (check the label)",Some contain wheat starch.,codes:gluten
 soda bikarbona,suvi proizvodi,,auto,none: no Annex II group,,approved
 kvasac,suvi proizvodi,,auto,none: no Annex II group,,approved
 kakao,suvi proizvodi,,auto,none: no Annex II group,,approved
@@ -118,7 +118,7 @@ lešnici,suvi proizvodi,nuts,auto,Annex II: nuts,,approved
 bademi,suvi proizvodi,nuts,auto,Annex II: nuts,,approved
 kikiriki,suvi proizvodi,peanuts,auto,Annex II: peanuts,,approved
 susam,suvi proizvodi,sesame,auto,Annex II: sesame,,approved
-suvo grožđe,suvi proizvodi,,needs_review,none: no Annex II group,Light raisins may be treated with sulphites.,
+suvo grožđe,suvi proizvodi,,needs_review,"may contain: product-dependent, conservative codes (check the label)",Light raisins may be treated with sulphites.,codes:sulphites
 med,suvi proizvodi,,auto,none: no Annex II group,,approved
 kokos,suvi proizvodi,,auto,none: no Annex II group,,approved
 kinoa,suvi proizvodi,,auto,none: no Annex II group,,approved
@@ -137,33 +137,33 @@ cimet,začini i sosovi,,auto,none: no Annex II group,,approved
 muskatni oraščić,začini i sosovi,,auto,none: no Annex II group,,approved
 kim,začini i sosovi,,auto,none: no Annex II group,,approved
 kurkuma,začini i sosovi,,auto,none: no Annex II group,,approved
-začinska mešavina,začini i sosovi,,needs_review,none: no Annex II group,Mixes may contain celery or mustard.,
+začinska mešavina,začini i sosovi,,needs_review,"may contain: product-dependent, conservative codes (check the label)",Mixes may contain celery or mustard.,codes:gluten|celery|mustard
 senf,začini i sosovi,mustard,auto,Annex II: mustard,,approved
-kečap,začini i sosovi,,needs_review,none: no Annex II group,Check the label; some contain celery.,
+kečap,začini i sosovi,,needs_review,"may contain: product-dependent, conservative codes (check the label)",Check the label; some contain celery.,codes:celery|mustard
 majonez,začini i sosovi,eggs,needs_review,Annex II: eggs,Often also mustard.,codes:eggs
-sirće,začini i sosovi,,needs_review,none: no Annex II group,Wine vinegar may contain sulphites.,
+sirće,začini i sosovi,,needs_review,"may contain: product-dependent, conservative codes (check the label)",Wine vinegar may contain sulphites.,codes:sulphites
 balzamiko sirće,začini i sosovi,sulphites,auto,Annex II: sulphites,,approved
 soja sos,začini i sosovi,soy|gluten,auto,"Annex II: soy, gluten",Brewed with wheat unless labelled tamari.,approved
 ulje,začini i sosovi,,auto,none: no Annex II group,,approved
 maslinovo ulje,začini i sosovi,,auto,none: no Annex II group,,approved
-ljuti sos,začini i sosovi,,needs_review,none: no Annex II group,Check the label.,
+ljuti sos,začini i sosovi,,needs_review,"may contain: product-dependent, conservative codes (check the label)",Check the label.,codes:celery|mustard|sulphites
 paradajz pire,konzerve i tegle,,auto,none: no Annex II group,,approved
 pelat,konzerve i tegle,,auto,none: no Annex II group,,approved
 koncentrat paradajza,konzerve i tegle,,auto,none: no Annex II group,,approved
-masline,konzerve i tegle,,needs_review,none: no Annex II group,Check the label.,
-kiseli krastavci,konzerve i tegle,,needs_review,none: no Annex II group,May contain mustard seed or sulphites.,
-ajvar,konzerve i tegle,,needs_review,none: no Annex II group,Check the label.,
-džem,konzerve i tegle,,needs_review,none: no Annex II group,Check the label.,
-kapri,konzerve i tegle,,needs_review,none: no Annex II group,Brined capers; check the label.,
+masline,konzerve i tegle,,needs_review,"may contain: product-dependent, conservative codes (check the label)",Check the label.,codes:sulphites
+kiseli krastavci,konzerve i tegle,,needs_review,"may contain: product-dependent, conservative codes (check the label)",May contain mustard seed or sulphites.,codes:mustard|sulphites
+ajvar,konzerve i tegle,,needs_review,"may contain: product-dependent, conservative codes (check the label)",Check the label.,codes:sulphites
+džem,konzerve i tegle,,needs_review,"may contain: product-dependent, conservative codes (check the label)",Check the label.,codes:sulphites
+kapri,konzerve i tegle,,needs_review,"may contain: product-dependent, conservative codes (check the label)",Brined capers; check the label.,codes:sulphites
 kokosovo mleko,konzerve i tegle,,auto,none: no Annex II group,Coconut is not an Annex II nut.,approved
-smrznuto povrće,zamrznuto,,needs_review,none: no Annex II group,Mixes may contain celery.,
+smrznuto povrće,zamrznuto,,needs_review,"may contain: product-dependent, conservative codes (check the label)",Mixes may contain celery.,codes:celery
 sladoled,zamrznuto,milk,needs_review,Annex II: milk,Often also eggs or nuts.,codes:milk
 voda,pića,,auto,none: no Annex II group,,approved
 mineralna voda,pića,,auto,none: no Annex II group,,approved
 belo vino,pića,sulphites,auto,Annex II: sulphites,,approved
 crno vino,pića,sulphites,auto,Annex II: sulphites,,approved
 pivo,pića,gluten,auto,Annex II: gluten,Barley malt.,approved
-sok od limuna,pića,,needs_review,none: no Annex II group,Bottled juice may contain sulphites.,
+sok od limuna,pića,,needs_review,"may contain: product-dependent, conservative codes (check the label)",Bottled juice may contain sulphites.,codes:sulphites
 sok od pomorandže,pića,,auto,none: no Annex II group,,approved
 kafa,pića,,auto,none: no Annex II group,,approved
 čaj,pića,,auto,none: no Annex II group,,approved

@@ -1,5 +1,5 @@
 begin;
-select plan(13);
+select plan(14);
 
 select is(
   (select count(*) from public.foods
@@ -16,13 +16,21 @@ select is(
   (select count(*) from public.foods
    where household_id is null and nutrition_source is not null
      and source like 'Owner-confirmed legacy identity/base-unit review%'),
-  166::bigint,
-  'only complete owner-approved USDA records carry nutrition'
+  168::bigint,
+  'USDA records and two exact Ciqual matches carry nutrition'
 );
 select is(
   (select count(*) from public.food_aliases where household_id is null),
-  326::bigint,
-  'historical aliases are seeded as shared aliases'
+  333::bigint,
+  'historical aliases and the seven catalog-gap aliases are shared aliases'
+);
+select is(
+  (select string_agg(a.alias_normalized || '=' || f.slug, ',' order by a.alias_normalized collate "C")
+   from public.food_aliases a join public.foods f on f.id = a.food_id
+   where a.alias_normalized in ('kore za gibanicu', 'paradajz pelat', 'slaninica', 'sveži peršun',
+     'zelena boranija', 'koren paškanata', 'suvi biljni začin')),
+  'kore za gibanicu=kore-za-pitu,koren paškanata=paskanat,paradajz pelat=pelat,slaninica=slanina,suvi biljni začin=zacinska-mesavina,sveži peršun=persun,zelena boranija=boranija',
+  'catalog-gap aliases resolve to the same food'
 );
 select is(
   (select count(*) from public.food_aliases where alias_normalized in ('brašno t-400', 'brašno t-500')),
@@ -52,8 +60,8 @@ select is(
 select is(
   (select count(*) from public.foods
    where source like 'Owner-confirmed legacy identity/base-unit review%' and allergen_codes is null),
-  19::bigint,
-  'products whose allergens depend on the label stay unknown'
+  0::bigint,
+  'products whose allergens depend on the label carry conservative may-contain codes'
 );
 select is(
   (select allergen_codes from public.foods where slug = 'losos'),
@@ -70,9 +78,10 @@ select is(
   array['gluten'],
   'bread contains gluten'
 );
-select ok(
-  (select allergen_codes is null from public.foods where slug = 'kobasica'),
-  'sausage stays unknown without a product-specific review'
+select is(
+  (select allergen_codes from public.foods where slug = 'kobasica'),
+  array['gluten', 'milk', 'soy', 'mustard', 'celery'],
+  'sausage carries conservative may-contain codes'
 );
 
 select * from finish();
