@@ -125,7 +125,7 @@ building the Store submission.
 ### Icons
 
 `logo_path` in `msix_config` points to `windows/runner/resources/msix_logo.png`
-(the Tavli app icon, 1024×1024 with a transparent background). The `msix` tool
+(a copy of `design/tavli-logo/tavli-app-icon-1024.png`, the icon the app uses). The `msix` tool
 generates every tile and Store logo in the package from it; without it the
 package ships Flutter's default tiles and certification fails (On Device
 Tiles). `windows/runner/resources/app_icon.ico` is the same icon for the
