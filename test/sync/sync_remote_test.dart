@@ -130,6 +130,50 @@ void main() {
     expect(requests.single.url.queryParameters['household_id'], 'eq.h1');
   });
 
+  test(
+    'recipe link backfill patches only ingredients at the read version',
+    () async {
+      const version = '2026-11-01T00:00:00.000001Z';
+      const previous = [
+        {'name': 'jaje', 'quantity': 2},
+      ];
+      const next = [
+        {'name': 'jaje', 'quantity': 2, 'foodId': 'food-jaje'},
+      ];
+      handler = (request) => request.method == 'GET'
+          ? jsonResponse([
+              {'updated_at': version, 'ingredients': previous},
+            ])
+          : jsonResponse(<Object>[]);
+
+      expect(
+        await remote().updateRecipeLinks('r1', 'h1', previous, next),
+        isFalse,
+      );
+      expect(requests.map((r) => r.method), ['GET', 'PATCH']);
+      final patch = requests.last;
+      expect(patch.url.queryParameters['id'], 'eq.r1');
+      expect(patch.url.queryParameters['household_id'], 'eq.h1');
+      expect(patch.url.queryParameters['updated_at'], 'eq.$version');
+      expect(jsonDecode(patch.body), {'ingredients': next});
+
+      requests.clear();
+      handler = (_) => jsonResponse([
+        {
+          'updated_at': version,
+          'ingredients': [
+            {'name': 'jaje', 'quantity': 3},
+          ],
+        },
+      ]);
+      expect(
+        await remote().updateRecipeLinks('r1', 'h1', previous, next),
+        isFalse,
+      );
+      expect(requests.single.method, 'GET');
+    },
+  );
+
   group('vrste grešaka', () {
     Future<SyncError> errorFor(FutureOr<http.Response> Function() h) async {
       handler = (_) => h();

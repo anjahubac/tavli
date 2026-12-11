@@ -18,10 +18,13 @@ import 'recipe_providers.dart';
 /// Unapred popunjena polja novog recepta (npr. odgovor iz kuvarske knjige).
 /// Osoba ih pregleda i dopuni; sastojke unosi sama.
 class RecipeDraft {
-  const RecipeDraft({this.title = '', this.steps = const []});
+  const RecipeDraft({this.title = '', this.steps = const [], this.sourceNote});
 
   final String title;
   final List<String> steps;
+
+  /// Odakle je recept (npr. knjiga i strana); čuva se uz novi recept.
+  final String? sourceNote;
 }
 
 /// Ručni unos novog recepta ([id] == null) ili izmena postojećeg.
@@ -158,6 +161,7 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
         labels: isEmptyChoice(_labels)
             ? RecipeLabels.none
             : labelsByUser(_labels),
+        sourceNote: cleanSourceNote(widget.draft?.sourceNote),
       );
       await repo.create(recipe);
     } else {

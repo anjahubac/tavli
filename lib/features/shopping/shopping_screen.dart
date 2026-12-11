@@ -21,6 +21,7 @@ import 'shopping_counts.dart';
 import 'shopping_frame.dart';
 import 'shopping_list_view.dart';
 import 'shopping_providers.dart';
+import 'store_price_summary.dart';
 
 /// Tab Nabavka: po planu (nedelja ili ceo plan) ili po receptu (bez plana).
 class ShoppingScreen extends ConsumerStatefulWidget {
@@ -492,23 +493,37 @@ class _WholePlanState extends ConsumerState<_WholePlan> {
           filters: widget.filters,
           detail: selected == null
               ? null
-              : ShoppingItemDetail(
-                  key: ValueKey(_key(selected)),
-                  name: selected.name,
-                  amount: amount(selected, bought: selectedBought),
-                  ids: ids(selected, bought: selectedBought),
-                  bought: selectedBought,
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: TavliSpacing.medium,
+                  children: [
+                    StorePriceSummary(items: widget.items, alwaysOpen: true),
+                    ShoppingItemDetail(
+                      key: ValueKey(_key(selected)),
+                      name: selected.name,
+                      amount: amount(selected, bought: selectedBought),
+                      ids: ids(selected, bought: selectedBought),
+                      bought: selectedBought,
+                    ),
+                  ],
                 ),
-          children: groupedRows(
-            open: open,
-            bought: done,
-            category: (t) => t.category,
-            row: row,
-            emptyText: 'Za ovaj plan nema šta da se kupi.',
-            allBoughtText: 'Sve je kupljeno.',
-            text: theme.textTheme,
-            colors: theme.colorScheme,
-          ),
+          children: [
+            if (!withDetail)
+              StorePriceSummary(
+                items: widget.items,
+                margin: const EdgeInsets.only(bottom: TavliSpacing.small),
+              ),
+            ...groupedRows(
+              open: open,
+              bought: done,
+              category: (t) => t.category,
+              row: row,
+              emptyText: 'Za ovaj plan nema šta da se kupi.',
+              allBoughtText: 'Sve je kupljeno.',
+              text: theme.textTheme,
+              colors: theme.colorScheme,
+            ),
+          ],
         );
       },
     );

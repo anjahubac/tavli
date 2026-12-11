@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../domain/allergen_group.dart';
+import '../domain/food_conversion.dart';
 import '../domain/food_matcher.dart';
 import '../domain/food_nutrition.dart';
 import '../domain/recipe.dart';
@@ -164,6 +165,61 @@ class FoodCatalogReader {
     );
   }
 
+  /// Resolved conversion factors for [foodIds] in [scope]: current (not
+  /// withdrawn) reviewed revisions only. Same visibility as
+  /// [visibleFoodById]; unreadable states give no factors, so a conversion
+  /// that needs one goes to review instead of guessing.
+  Future<Map<String, FoodConversionFactors>> conversionFactorsFor(
+    FoodLookupScope scope,
+    Iterable<String> foodIds, {
+    required CatalogStatus status,
+  }) async {
+    final ids = foodIds.toSet();
+    if (ids.isEmpty ||
+        (status != CatalogStatus.available &&
+            status != CatalogStatus.accessDenied)) {
+      return const {};
+    }
+    final sharedOnly = status == CatalogStatus.accessDenied;
+    final hid = scope.householdId;
+    final rows =
+        await (_db.select(_db.foodFactorCache)..where(
+              (t) =>
+                  t.foodId.isIn(ids) &
+                  t.withdrawnAt.isNull() &
+                  (sharedOnly
+                      ? t.householdId.isNull()
+                      : t.householdId.isNull() | t.householdId.equals(hid)),
+            ))
+            .get();
+    final records = [
+      for (final r in rows)
+        if (_factorKinds[r.kind] case final kind?)
+          FoodConversionFactorRecord(
+            id: r.id,
+            foodId: r.foodId,
+            kind: kind,
+            value: r.value,
+            source: r.source,
+            revision: r.revision,
+            householdId: r.householdId,
+            unit: r.unit,
+            packageId: r.packageId,
+            preparationState: r.preparationState,
+            reviewed: true,
+          ),
+    ];
+    return {
+      for (final id in ids)
+        if (records.any((r) => r.foodId == id))
+          id: resolveFoodConversionFactors(
+            foodId: id,
+            householdId: hid,
+            currentRecords: records,
+          ),
+    };
+  }
+
   /// Calories and macros per portion from the recipe's catalog links, or
   /// null when nothing can be calculated. Only foods visible under [status]
   /// count; stale links and missing values stay uncovered (never zero).
@@ -274,6 +330,13 @@ class FoodCatalogReader {
     );
   }
 }
+
+/// Server kind names; an unknown kind from a newer server is skipped.
+const _factorKinds = {
+  'density_g_per_ml': FoodConversionFactorKind.densityGPerMl,
+  'piece_weight_g': FoodConversionFactorKind.pieceWeightG,
+  'package_amount': FoodConversionFactorKind.packageAmount,
+};
 
 /// Namirnica iz kataloga za izbor u ukusima (Volim, Ne volim).
 class CatalogFoodEntry {

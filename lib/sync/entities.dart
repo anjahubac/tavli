@@ -120,6 +120,7 @@ class RecipeEntity extends SyncEntity<$RecipesTable, RecipeRow> {
     'labels_source': r.labelsSource,
     'image_description': r.imageDescription,
     'image_source': r.imageSource,
+    'source_note': r.sourceNote,
   };
 
   @override
@@ -145,6 +146,7 @@ class RecipeEntity extends SyncEntity<$RecipesTable, RecipeRow> {
     labelsSource: Value(j['labels_source'] as String?),
     imageDescription: Value(j['image_description'] as String?),
     imageSource: Value(j['image_source'] as String?),
+    sourceNote: Value(j['source_note'] as String?),
   );
 }
 
@@ -275,6 +277,7 @@ class ShoppingItemEntity
     'is_manual': r.isManual,
     'from_recipe_ids': jsonDecode(r.fromRecipeIdsJson),
     'purchase_provenance': _decodeOrNull(r.purchaseProvenanceJson),
+    'approximate': r.approximate,
   };
 
   @override
@@ -291,6 +294,7 @@ class ShoppingItemEntity
         isManual: Value(j['is_manual'] as bool? ?? false),
         fromRecipeIdsJson: Value(_json(j['from_recipe_ids'] ?? const [])),
         purchaseProvenanceJson: Value(_jsonOrNull(j['purchase_provenance'])),
+        approximate: Value(j['approximate'] as bool? ?? false),
       );
 }
 
@@ -573,6 +577,7 @@ class ShoppingContributionEntity
     'name': r.name,
     'category': r.category,
     'notes': jsonDecode(r.notesJson),
+    'approximate': r.approximate,
   };
 
   @override
@@ -589,6 +594,7 @@ class ShoppingContributionEntity
         name: Value(j['name']! as String),
         category: Value(j['category']! as String),
         notesJson: Value(_json(j['notes'] ?? const [])),
+        approximate: Value(j['approximate'] as bool? ?? false),
       );
 }
 
@@ -978,6 +984,63 @@ class FoodAliasEntity extends SyncEntity<$FoodAliasesTable, FoodAliasRow> {
       );
 }
 
+/// Reviewed conversion factor of a catalog food (018 D1-010). Download only,
+/// like [FoodEntity]; the server keeps household rows empty for now.
+class FoodConversionFactorEntity
+    extends SyncEntity<$FoodFactorCacheTable, FoodConversionFactorRow> {
+  const FoodConversionFactorEntity();
+  @override
+  String get name => 'food_conversion_factor';
+  @override
+  String get remoteTable => 'food_conversion_factors';
+  @override
+  EntityScope get scope => EntityScope.household;
+  @override
+  $FoodFactorCacheTable table(AppDatabase db) => db.foodFactorCache;
+  @override
+  Expression<String> idColumn($FoodFactorCacheTable t) => t.id;
+  @override
+  GeneratedColumn<String> scopeColumn($FoodFactorCacheTable t) => t.householdId;
+
+  @override
+  Map<String, Object?> toRemote(FoodConversionFactorRow r) => {
+    'id': r.id,
+    'food_id': r.foodId,
+    'household_id': r.householdId,
+    'kind': r.kind,
+    'value': r.value,
+    'unit': r.unit,
+    'package_id': r.packageId,
+    'preparation_state': r.preparationState,
+    'source': r.source,
+    'source_ref': r.sourceRef,
+    'revision': r.revision,
+    'reviewed_at': _ts(r.reviewedAt),
+    'withdrawn_at': _tsOrNull(r.withdrawnAt),
+    'created_at': _ts(r.createdAt),
+  };
+
+  @override
+  FoodFactorCacheCompanion fromRemote(Map<String, Object?> j) =>
+      FoodFactorCacheCompanion(
+        id: Value(j['id']! as String),
+        foodId: Value(j['food_id']! as String),
+        householdId: Value(j['household_id'] as String?),
+        kind: Value(j['kind']! as String),
+        value: Value((j['value']! as num).toDouble()),
+        unit: Value(j['unit'] as String?),
+        packageId: Value(j['package_id'] as String?),
+        preparationState: Value(j['preparation_state'] as String?),
+        source: Value(j['source']! as String),
+        sourceRef: Value(j['source_ref']! as String),
+        revision: Value((j['revision']! as num).toInt()),
+        reviewedAt: Value(_date(j['reviewed_at'])),
+        withdrawnAt: Value(_dateOrNull(j['withdrawn_at'])),
+        createdAt: Value(_date(j['created_at'])),
+        updatedAt: Value(_date(j['updated_at'] ?? j['created_at'])),
+      );
+}
+
 /// Ime u profilu (lokalno u `Accounts`). Šalje se kao izmena imena, ne upsert.
 const profileEntity = 'profile';
 
@@ -1011,8 +1074,16 @@ const List<SyncEntity<Table, Object?>> catalogEntities = [
   FoodAliasEntity(),
 ];
 
+/// Conversion factors: pulled after [catalogEntities]. A server that does not
+/// have the table yet leaves the factors empty but the catalog available.
+const foodConversionFactorEntity = FoodConversionFactorEntity();
+
 SyncEntity<Table, Object?>? entityByName(String name) {
-  for (final e in [...syncEntities, ...catalogEntities]) {
+  for (final e in [
+    ...syncEntities,
+    ...catalogEntities,
+    foodConversionFactorEntity,
+  ]) {
     if (e.name == name) return e;
   }
   return null;

@@ -32,9 +32,10 @@ String pantryCountLabel(int n) {
 }
 
 /// Tab „Ostava“, po platnu. Telefon: pretraga, broj namirnica, lista u
-/// jednoj kartici (prevlačenje ulevo otkriva „Ukloni“) i plutajuće „Dodaj
-/// namirnicu“. Računar: zaglavlje sa pretragom i „Dodaj namirnicu“, broj
-/// namirnica i tabela Namirnica · Količina sa kantom kad je miš iznad reda.
+/// jednoj kartici (prevlačenje ulevo otkriva „Ukloni“ ili uklanja namirnicu)
+/// i plutajuće „Dodaj namirnicu“. Računar: zaglavlje sa pretragom i „Dodaj
+/// namirnicu“, broj namirnica i tabela Namirnica · Količina sa kantom kad je
+/// miš iznad reda.
 /// Prisustvo u ostavi znači „imam“, pa redovi nemaju oznaku stanja; red bez
 /// količine prikazuje samo naziv.
 class PantryScreen extends ConsumerStatefulWidget {
@@ -132,15 +133,14 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
             total: entries.length,
             query: _query.trim(),
             onRemove: _remove,
-            onEdit: (e) =>
-                unawaited(showEditPantryAmountSheet(context, ref, e)),
+            onEdit: (e) => unawaited(showEditPantryItemSheet(context, ref, e)),
           ),
           _ => const TavliLoading(),
         };
 
         return Scaffold(
           appBar: const TabAppBar(),
-          floatingActionButton: wide || !hasItems
+          floatingActionButton: wide
               ? null
               : TavliFloatingButton(
                   icon: Icons.add,
@@ -273,6 +273,7 @@ class _PantryContent extends StatelessWidget {
                   quantity: amountLabel(e.quantity, e.unit),
                   onTap: () => onEdit(e),
                   onRemove: () => onRemove(e),
+                  fullSwipeToRemove: true,
                 ),
             ],
           );

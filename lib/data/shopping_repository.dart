@@ -67,6 +67,7 @@ abstract class _ShoppingBase {
     Map<String, MealPlanEntryRow> entries, {
     required CatalogStatus catalogStatus,
     required bool hasContributions,
+    required Set<(String, String)> exactSupplyGroups,
   });
 }
 

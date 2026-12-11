@@ -49,6 +49,9 @@ enum AITask {
   recipeImageDescription('recipe_image_description'),
   pantryFromPhoto('pantry_from_photo'),
 
+  /// Recept iz odgovora nad kuvarskim knjigama domaćinstva (Kuvari).
+  recipeFromCookbook('recipe_from_cookbook'),
+
   /// Glasovni nacrt recepta: prepis + nacrt → dozvoljene radnje (spec 027).
   voiceDraftActions('voice_draft_actions');
 

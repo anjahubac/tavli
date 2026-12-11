@@ -189,6 +189,126 @@ void main() {
     expect((await db.select(db.foods).getSingle()).allergenCodes, 'milk');
   });
 
+  test('v14 to v16 adds the factor cache and recipe source note; '
+      'a repeated upgrade does not fail', () async {
+    final directory = await Directory.systemTemp.createTemp('tavli-v16-');
+    addTearDown(() => directory.delete(recursive: true));
+    final file = File('${directory.path}/cache.sqlite');
+    final first = AppDatabase(NativeDatabase(file));
+    await first.customStatement(
+      'INSERT INTO recipes (id, title, servings, source, ingredients_json, '
+      "steps_json, created_at, updated_at) VALUES ('r1', 'Pasulj', 4, "
+      "'manual', '[]', '[]', 1, 2)",
+    );
+    await first.customStatement('DROP TABLE food_conversion_factors');
+    await first.customStatement('ALTER TABLE recipes DROP COLUMN source_note');
+    await first.customStatement('PRAGMA user_version = 14');
+    await first.close();
+
+    final upgraded = AppDatabase(NativeDatabase(file));
+    final row = (await upgraded.select(upgraded.recipes).get()).single;
+    expect(row.title, 'Pasulj');
+    expect(row.sourceNote, isNull);
+    expect(await upgraded.select(upgraded.foodFactorCache).get(), isEmpty);
+    await upgraded.customStatement('PRAGMA user_version = 14');
+    await upgraded.close();
+
+    final again = AppDatabase(NativeDatabase(file));
+    addTearDown(again.close);
+    expect((await again.select(again.recipes).get()).single.title, 'Pasulj');
+  });
+
+  test(
+    'v15 to v16 adds the source note without touching conversion data',
+    () async {
+      final directory = await Directory.systemTemp.createTemp('tavli-v15-');
+      addTearDown(() => directory.delete(recursive: true));
+      final file = File('${directory.path}/cache.sqlite');
+      final first = AppDatabase(NativeDatabase(file));
+      await first.customStatement(
+        'INSERT INTO recipes (id, title, servings, source, ingredients_json, '
+        "steps_json, created_at, updated_at) VALUES ('r1', 'Pasulj', 4, "
+        "'manual', '[]', '[]', 1, 2)",
+      );
+      final timestamp = DateTime.utc(2026, 12, 10);
+      await first
+          .into(first.foodFactorCache)
+          .insert(
+            FoodFactorCacheCompanion.insert(
+              id: 'f1',
+              foodId: 'food',
+              kind: 'piece_weight_g',
+              value: 50,
+              source: 'test',
+              sourceRef: 'fixture',
+              revision: 1,
+              reviewedAt: timestamp,
+              createdAt: timestamp,
+              updatedAt: timestamp,
+            ),
+          );
+      await first.customStatement(
+        'ALTER TABLE recipes DROP COLUMN source_note',
+      );
+      await first.customStatement('PRAGMA user_version = 15');
+      await first.close();
+
+      final db = AppDatabase(NativeDatabase(file));
+      addTearDown(db.close);
+      await db
+          .update(db.recipes)
+          .write(const RecipesCompanion(sourceNote: Value('Kuvar, str. 12')));
+      final recipe = await db.select(db.recipes).getSingle();
+      expect((recipe.title, recipe.sourceNote), ('Pasulj', 'Kuvar, str. 12'));
+      expect((await db.select(db.foodFactorCache).getSingle()).value, 50);
+    },
+  );
+
+  test('v14 to v16 keeps foods and creates an empty factor cache', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute('''
+            CREATE TABLE foods (
+              id TEXT PRIMARY KEY NOT NULL, household_id TEXT,
+              slug TEXT NOT NULL, name TEXT NOT NULL, category TEXT NOT NULL,
+              base_unit TEXT NOT NULL, source TEXT, reviewed_at INTEGER,
+              withdrawn_at INTEGER, created_at INTEGER NOT NULL,
+              updated_at INTEGER NOT NULL
+            )
+          ''');
+          raw.execute('''
+            INSERT INTO foods
+              (id, slug, name, category, base_unit, created_at, updated_at)
+            VALUES ('food', 'jaje', 'Jaje', 'jaja', 'piece', 1, 1)
+          ''');
+          raw.execute('PRAGMA user_version = 14');
+        },
+      ),
+    );
+    addTearDown(db.close);
+
+    expect((await db.select(db.foods).getSingle()).name, 'Jaje');
+    expect(await db.select(db.foodFactorCache).get(), isEmpty);
+    await db
+        .into(db.foodFactorCache)
+        .insert(
+          FoodFactorCacheCompanion.insert(
+            id: 'f1',
+            foodId: 'food',
+            kind: 'piece_weight_g',
+            value: 50,
+            source: 'USDA FoodData Central',
+            sourceRef: 'FDC 171287',
+            revision: 1,
+            reviewedAt: DateTime.utc(2026, 12, 10),
+            createdAt: DateTime.utc(2026, 12, 10),
+            updatedAt: DateTime.utc(2026, 12, 10),
+          ),
+        );
+    expect((await db.select(db.foodFactorCache).getSingle()).value, 50);
+  });
+
   test('v7 to v9 keeps the latest rating and creates both caches', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
@@ -443,7 +563,7 @@ void main() {
     final db = AppDatabase(executor);
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 14);
+    expect(db.schemaVersion, 16);
 
     final recipes = await db.select(db.recipes).get();
     expect(recipes.map((r) => r.id), unorderedEquals(['r1', 'r2']));

@@ -139,6 +139,7 @@ class Downloader {
       for (final e in catalogEntities) {
         skipped += await _pullCatalogEntity(e, deferred);
       }
+      skipped += await _pullConversionFactors(deferred);
       if (!await _isMember()) {
         return await _catalogAccessDenied();
       }
@@ -150,6 +151,18 @@ class Downloader {
       return (skipped: skipped, status: status);
     }
     return (skipped: skipped, status: CatalogStatus.available);
+  }
+
+  /// Factors came after the catalog tables. A server without them is not an
+  /// error: the catalog stays available and conversions needing a factor go
+  /// to review until the next pull brings them.
+  Future<int> _pullConversionFactors(Set<(String, String)> deferred) async {
+    try {
+      return await _pullCatalogEntity(foodConversionFactorEntity, deferred);
+    } on PermanentSyncError catch (error) {
+      if (catalogStatusFor(error) == CatalogStatus.notOnServer) return 0;
+      rethrow;
+    }
   }
 
   /// Domaćinstvo je vidljivo samo članu (RLS na `households`).
@@ -224,12 +237,18 @@ class Downloader {
         _db.foodAliases,
       )..where((t) => t.householdId.equals(hid))).go();
       await (_db.delete(
+        _db.foodFactorCache,
+      )..where((t) => t.householdId.equals(hid))).go();
+      await (_db.delete(
         _db.foods,
       )..where((t) => t.householdId.equals(hid))).go();
       await (_db.delete(_db.syncCursors)..where(
             (t) =>
                 t.accountId.equals(_scope.userId) &
-                t.entity.isIn([for (final e in catalogEntities) e.name]),
+                t.entity.isIn([
+                  for (final e in catalogEntities) e.name,
+                  foodConversionFactorEntity.name,
+                ]),
           ))
           .go();
       await (_db.update(_db.accounts)..where(

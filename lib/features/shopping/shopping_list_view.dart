@@ -16,6 +16,7 @@ import '../../providers.dart';
 import '../planning/plan_format.dart';
 import 'shopping_frame.dart';
 import 'shopping_providers.dart';
+import 'store_price_summary.dart';
 
 const pantryQuantityNote = 'Imaš u ostavi, proveri';
 const quantityReviewNote = 'Proveri količinu';
@@ -221,15 +222,31 @@ class _ShoppingItemsListState extends ConsumerState<ShoppingItemsList> {
               : (count: toPantry.length, onPressed: () => unawaited(receive())),
           detail: selected == null
               ? null
-              : ShoppingItemDetail(
-                  key: ValueKey(selected.id),
-                  name: selected.name,
-                  amount: amountLabel(selected.quantity, selected.unit),
-                  ids: selected.isManual ? const [] : [selected.id],
-                  bought: selected.isBought,
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: TavliSpacing.medium,
+                  children: [
+                    StorePriceSummary(items: items, alwaysOpen: true),
+                    ShoppingItemDetail(
+                      key: ValueKey(selected.id),
+                      name: selected.name,
+                      amount: amountLabel(
+                        selected.quantity,
+                        selected.unit,
+                        approximate: selected.approximate,
+                      ),
+                      ids: selected.isManual ? const [] : [selected.id],
+                      bought: selected.isBought,
+                    ),
+                  ],
                 ),
           children: [
             ...widget.header,
+            if (!withDetail)
+              StorePriceSummary(
+                items: items,
+                margin: const EdgeInsets.only(bottom: TavliSpacing.small),
+              ),
             QuickAddField(listId: widget.listId),
             const SizedBox(height: TavliSpacing.small),
             ...groupedRows(
@@ -272,7 +289,11 @@ class ShoppingItemTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final amount = amountLabel(item.quantity, item.unit);
+    final amount = amountLabel(
+      item.quantity,
+      item.unit,
+      approximate: item.approximate,
+    );
     final detail = [
       if (amount != null)
         amount

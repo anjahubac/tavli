@@ -121,3 +121,15 @@ codes) and runs `apply --reviewer NAME`. `needs_review` rows cannot be bulk
 approved. After review, `seed` writes the UPDATE migration for reviewed rows
 only. No external dataset is used: USDA SR Legacy has no allergen data, and the
 Open Food Facts taxonomy lists only positive allergens, not reviewed absence.
+
+## Conversion factor proposals
+
+`conversion-factor-proposals.csv` proposes piece weights and densities for
+common catalog foods from USDA SR Legacy household measures. A density is
+grams per measure divided by the measure's volume (1 cup = 236.588 ml,
+1 tbsp = 14.787 ml, 1 tsp = 4.929 ml). The `evidence` column says how each
+portion weight was checked during research. `to check` means that the value
+still needs a look at the FDC record. The project owner approved all 22 rows on
+2026-12-10 (`decision` = `approved`); migration
+`20261210122000_food_conversion_factors_seed.sql` loads them. Only approved
+rows may go into a seed migration with `reviewed_at`.

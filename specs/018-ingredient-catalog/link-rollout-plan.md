@@ -122,11 +122,11 @@ which contradicted D1-009.
 These points answer the #168 review. They are proposals until the decision
 owners below record them.
 
-- **Who runs the backfill.** Nothing in `lib/` calls `backfillCatalogLinks`
-  yet, so the shipped code stays dormant. Proposal (Dev 1): the build that
-  opens the switch also runs the backfill once per account at startup, after
-  the first successful sync. A second trigger is not needed because the
-  backfill is idempotent.
+- **Who runs the backfill.** With the switch open, it runs after a pull that
+  makes the catalog available, including the initial download. Recipes with
+  pending local writes are skipped. Backfill patches only `ingredients` and
+  only when the server ingredients match the local snapshot and the server
+  revision is unchanged. A skipped recipe is reconsidered on a later pull.
 - **A compile-time switch and the "all devices" condition.** `recipeLinkRollout`
   is a `const`, so opening it needs a new build. That fits the floor: the floor
   for understanding the link fields is the build that includes #100. Before
@@ -148,10 +148,10 @@ owners below record them.
   from an alias, but cannot recover a recipe-only confirmation. The decision
   owners need to accept this risk before enabling the switch. A server-side
   merge would remove the client-side race.
-- **`updatedAt` and ordering.** Backfill sets `updatedAt` on every recipe it
-  links. Recipe lists are ordered by `createdAt` (`RecipeRepository._all`) and
-  no list in `lib/` orders by `updatedAt`, so one backfill does not reorder the
-  user's recipes. It does make every linked recipe sync again once.
+- **`updatedAt` and ordering.** An accepted server patch advances the recipe's
+  server revision. The local projection updates only the cached ingredients,
+  so the next pull can still bring down any other changes. Recipe lists remain
+  ordered by `createdAt` (`RecipeRepository._all`).
 
 ## Decisions required
 

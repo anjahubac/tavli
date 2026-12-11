@@ -282,6 +282,38 @@ class PantryRepository {
     }
   });
 
+  /// Ime pripada svim redovima koje prikazujemo kao jednu namirnicu.
+  /// Samo preimenovanje ne menja količine, prijem kupovine ni potrošnju.
+  Future<void> editEntry(
+    PantryEntry entry, {
+    required String name,
+    required bool updateQuantity,
+    double? quantity,
+    String? unit,
+  }) => _db.transaction(() async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) throw ArgumentError.value(name, 'name');
+    var renamed = false;
+    if (trimmed != entry.name) {
+      final rows =
+          await (_db.update(_db.pantryItems)..where(
+                (t) =>
+                    t.id.isIn({entry.id, ...entry.ids}) &
+                    t.householdId.equals(_scope.householdId),
+              ))
+              .writeReturning(PantryItemsCompanion(name: Value(trimmed)));
+      renamed = rows.isNotEmpty;
+      for (final row in rows) {
+        await _writer.upsert(_pantryItem, row.id);
+      }
+    }
+    if (updateQuantity) {
+      await setEntryQuantity(entry, quantity, unit: unit);
+    } else if (renamed) {
+      await _shopping.reconcileSupply();
+    }
+  });
+
   /// Ručno brojanje cele namirnice: prvi red dobija upisanu količinu, a
   /// ostali redovi iste namirnice se uklanjaju, da zbir bude tačno upisan.
   Future<void> setEntryQuantity(
@@ -289,10 +321,10 @@ class PantryRepository {
     double? quantity, {
     String? unit,
   }) => _db.transaction(() async {
-    await setQuantity(entry.id, quantity, unit: unit, changeUnit: true);
     for (final id in entry.ids.skip(1)) {
       await remove(id);
     }
+    await setQuantity(entry.id, quantity, unit: unit, changeUnit: true);
   });
 
   /// Uklanja jedan red ostave. Primljena kupovina se ne briše nego dobija
