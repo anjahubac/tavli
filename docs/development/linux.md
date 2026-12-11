@@ -33,7 +33,7 @@ The desktop entry and the control template are in `linux/packaging/`. The
 desktop file name and icon name equal `APPLICATION_ID` (`com.tavli.tavli`) from
 `linux/CMakeLists.txt`, so GNOME matches the window to the menu entry. Icons
 are the macOS app icon PNGs (`macos/Runner/Assets.xcassets/AppIcon.appiconset`),
-the same artwork as `assets/branding/tavli-app-icon.svg` with platform padding.
+the same artwork as `assets/branding/tavli-app-icon.svg` (terracotta pan icon).
 
 The package has no maintainer scripts. dpkg triggers from
 `desktop-file-utils`, `shared-mime-info` and `hicolor-icon-theme` refresh the
