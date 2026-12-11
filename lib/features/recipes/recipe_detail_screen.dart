@@ -8,6 +8,7 @@ import '../../domain/shopping_source.dart';
 import 'add_to_plan_sheet.dart';
 import 'ingredient_review_sheet.dart';
 import 'keep_screen_on.dart';
+import 'recipe_allergens_section.dart';
 import 'recipe_labels_sheet.dart';
 import 'recipe_nutrition_line.dart';
 import 'recipe_providers.dart';
@@ -155,6 +156,7 @@ class _Detail extends ConsumerWidget {
             RecipeView(
               recipe,
               onEditLabels: () => _editLabels(context, ref),
+              allergens: RecipeAllergensSection(recipe: recipe),
               ratingSummary: ref
                   .watch(recipeRatingSummaryProvider(recipe.id))
                   .value,
