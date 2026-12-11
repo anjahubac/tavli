@@ -263,15 +263,20 @@ class _ShoppingItemsListState extends ConsumerState<ShoppingItemsList> {
                   children: [
                     StorePriceSummary(items: items, alwaysOpen: true),
                     ShoppingItemDetail(
-                      key: ValueKey(selected.id),
-                      name: selected.name,
-                      amount: amountLabel(
-                        selected.quantity,
-                        selected.unit,
-                        approximate: selected.approximate,
-                      ),
-                      ids: selected.isManual ? const [] : [selected.id],
-                      bought: selected.isBought,
+                      key: ValueKey(selected.itemIds.join()),
+                      name: groupName(selectedRows),
+                      amount: selectedRows.length == 1
+                          ? amountLabel(
+                              selectedRows.single.quantity,
+                              selectedRows.single.unit,
+                              approximate: selectedRows.single.approximate,
+                            )
+                          : groupAmountLabel(selected, bought: selectedBought),
+                      ids: [
+                        for (final i in selectedRows)
+                          if (!i.isManual) i.id,
+                      ],
+                      bought: selectedBought,
                     ),
                   ],
                 ),
@@ -282,7 +287,7 @@ class _ShoppingItemsListState extends ConsumerState<ShoppingItemsList> {
                 items: items,
                 margin: const EdgeInsets.only(bottom: TavliSpacing.small),
               ),
-            QuickAddField(listId: widget.listId),
+            QuickAddField(listId: widget.listId, items: items),
             const SizedBox(height: TavliSpacing.small),
             ...groupedRows(
               open: openGroups,
