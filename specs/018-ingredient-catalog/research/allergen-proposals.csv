@@ -154,3 +154,11 @@ laneno ulje,začini i sosovi,,auto,"none: raw single ingredient, no Annex II gro
 ulje avokada,začini i sosovi,,auto,"none: raw single ingredient, no Annex II group",,approved
 brašno t-400,suvi proizvodi,gluten,auto,Annex II 1: cereals containing gluten,,approved
 brašno t-500,suvi proizvodi,gluten,auto,Annex II 1: cereals containing gluten,,approved
+ovseno brašno,suvi proizvodi,gluten,needs_review,Annex II 1: oats,"Oats are listed in Annex II 1; pure gluten-free oats are a labelling claim, not the default.",codes:gluten
+heljdino brašno,suvi proizvodi,,needs_review,none: buckwheat is not a cereal of Annex II 1,"Buckwheat is not in Annex II, but milled flour is often cross-contaminated; confirm none.",codes:none
+hranjivi kvasac,suvi proizvodi,,needs_review,"none: no Annex II ingredient, but processed",Processed product; sulphites or carriers possible depending on the product. Confirm.,codes:none
+zeleni biber,začini i sosovi,,needs_review,"none: no Annex II ingredient, but processed",Processed product; sulphites or carriers possible depending on the product. Confirm.,codes:none
+javorov sirup,začini i sosovi,,needs_review,"none: no Annex II ingredient, but processed",Processed product; sulphites or carriers possible depending on the product. Confirm.,codes:none
+ulje od kikirikija,začini i sosovi,peanuts,needs_review,Annex II 5: peanuts and products thereof,"Refined peanut oil is not exempt, but confirm the intended product.",codes:peanuts
+pirinčano sirće,začini i sosovi,,needs_review,"none: no Annex II ingredient, but processed",Processed product; sulphites or carriers possible depending on the product. Confirm.,codes:none
+vinsko sirće,začini i sosovi,sulphites,needs_review,Annex II 12: sulphur dioxide and sulphites >10 mg/kg,Wine vinegar usually has sulphites above the threshold; confirm.,codes:sulphites

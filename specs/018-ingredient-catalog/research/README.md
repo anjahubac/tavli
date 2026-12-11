@@ -133,3 +133,43 @@ still needs a look at the FDC record. The project owner approved all 22 rows on
 2026-12-10 (`decision` = `approved`); migration
 `20261210122000_food_conversion_factors_seed.sql` loads them. Only approved
 rows may go into a seed migration with `reviewed_at`.
+
+## Coverage of recipe ingredients
+
+`scripts/catalog_coverage.py` measures how many ingredient names link to
+exactly one shared food, with the same exact-key rule as `AliasFoodMatcher`.
+It reads the catalog from the seed migrations and names from eval traces
+(`.jsonl`), a CSV export (`name`, `count`) or a text file. Its docstring has
+a read-only SQL query that exports only ingredient names and counts from
+`public.recipes`, for measuring real recipes in an environment.
+
+On the 30 fixed dishes of `evals/capstone/traces/catalog-names-after-2.jsonl`
+(2026-12-10) the catalog linked 263 of 283 ingredients (92.9%). Seven
+missing names that denote the same food as an existing one became shared
+aliases in `20261210150000_catalog_gap_aliases.sql` (273 of 283, 96.5%).
+The rest are model name errors or foods that are not in the catalog yet
+(suva rebra, svinjski kotlet, ćevapi, skrob, kore za lazanje, zelje, pileća
+supa, teleće meso); they need an identity review before they are added.
+`scripts/test_catalog_coverage.py` keeps the trace coverage at 90% or more.
+
+## Allergen review of 2026-12-10
+
+Anja Hubac decided the 27 foods that were still `unknown`
+(`20261210151000_food_allergens_second_review.sql` for the 8 candidates,
+`20261210152000_legacy_food_allergens_may_contain.sql` for the 19 reference
+products). The 19 gotovi proizvodi whose allergens depend on the brand (kobasica,
+kečap, ajvar, sirće...) carry conservative "may contain" codes, so a doubt counts
+as an allergen. This replaces the earlier rule that they stay unknown; it is a
+data-only change with no new column, so the screen cannot yet tell "contains"
+from "may contain".
+
+## Ciqual nutrition (2026-12-10)
+
+For eleven foods without a USDA record, `20261210153000_ciqual_nutrition.sql`
+adds exact matches from the ANSES Ciqual 2025 table (CC BY 4.0; attribution is
+stored in `nutrition_source`). Anja Hubac chose these eleven. Ciqual
+carbohydrates exclude fibre, USDA's include it, so a food takes all four values
+from one source. Other gaps (halumi, mančego, koren peršuna, hranjivi kvasac,
+bademovo brašno) have matches only in the Norwegian or Swedish tables, whose
+licences are unchecked, and stay empty with sumak, zvezdasti anis, zeleni biber,
+kajmak and the rest.
